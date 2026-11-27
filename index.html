@@ -148,6 +148,22 @@ select.inp{background:var(--card);padding:10px 8px}
 .swatches{display:flex;flex-wrap:wrap;gap:8px}
 .pat{padding:6px;border-radius:12px;border:2px solid transparent;background:var(--card2);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}
 .pat.on{border-color:var(--accent)}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:10px 0 4px}
+.pcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0;max-width:150px}
+.pcol .pn{font-weight:700;font-size:14px;text-align:center;word-break:break-word}
+.pstep{width:100%;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-size:30px;color:#1a1300}
+.p1 .pstep{background:linear-gradient(#ffd54f,#ffb300);height:92px}
+.p2 .pstep{background:linear-gradient(#eceff1,#aeb4b8);height:66px}
+.p3 .pstep{background:linear-gradient(#e0a06a,#a8662c);height:50px}
+.trophy{flex:none;display:inline-block;vertical-align:middle}
+.tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tgrid button{background:var(--card2);border:2px solid transparent;border-radius:12px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+.tgrid button.on{border-color:var(--accent)}
+.egrid{display:flex;flex-wrap:wrap;gap:6px}
+.egrid button{width:46px;height:46px;font-size:26px;background:var(--card2);border:2px solid transparent;border-radius:12px;padding:0}
+.egrid button.on{border-color:var(--accent)}
+.ach{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.shelf{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
 .draw .big{height:130px;display:grid;place-items:center;font-size:26px;font-weight:700;background:var(--card2);border-radius:14px;margin-bottom:10px}
 .draw .gl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .draw .gl div{background:var(--card2);border-radius:10px;padding:8px;font-size:14px;min-height:60px}
@@ -234,26 +250,69 @@ const letter = (i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor
 const fmtDate = (d) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.slice(8) + '/' + d.slice(5, 7) : '');
 const LOCK_MSG = 'Ação não pôde ser concluída. Por favor, exclua o calendário primeiro.';
 
-/* ---------- Adorno do jogador (bolinha com cor e detalhe) ---------- */
-const COLORS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b', '#1e88e5', '#3949ab', '#8e24aa', '#d81b60', '#6d4c41', '#546e7a', '#f5f5f5', '#212121'];
-const PATTERNS = [['solid', 'Liso'], ['stripes', 'Listras'], ['hoops', 'Faixas'], ['halves', 'Metades'], ['band', 'Faixa'], ['dot', 'Ponto']];
+/* ---------- Escudo do jogador (formato, divisão, cores, adorno) ---------- */
+const COLORS = ['#e53935', '#c62828', '#8e0000', '#ff7043', '#fb8c00', '#ffb300', '#fdd835', '#c0ca33', '#7cb342', '#43a047', '#1b5e20', '#00897b', '#00acc1', '#039be5', '#1e88e5', '#1565c0', '#0d2a6b', '#3949ab', '#5e35b1', '#8e24aa', '#d81b60', '#f48fb1', '#a1887f', '#6d4c41', '#546e7a', '#90a4ae', '#bdbdbd', '#f5f5f5', '#424242', '#212121'];
+const PATTERNS = [['solid', 'Liso'], ['stripes', 'Listras'], ['stripesT', 'Listras finas'], ['stripesW', 'Listras grossas'], ['hoops', 'Faixas'], ['hoopsT', 'Faixas finas'], ['hoopsW', 'Faixas grossas'], ['halves', 'Metades'], ['halvesH', 'Cima/baixo'], ['quarters', 'Quartos'], ['band', 'Faixa'], ['bandV', 'Faixa vertical'], ['sash', 'Cinturão'], ['diag', 'Diagonal'], ['gradient', 'Gradiente'], ['checks', 'Quadriculado'], ['cross', 'Cruz'], ['dot', 'Ponto']];
+const SHAPES = [['circle', 'Círculo'], ['shield', 'Escudo'], ['rounded', 'Quadrado'], ['diamond', 'Losango'], ['hex', 'Hexágono']];
+const SHAPE_PATH = { circle: 'M2 50a48 48 0 1 0 96 0a48 48 0 1 0 -96 0Z', shield: 'M50 3L90 15V50C90 75 71 90 50 98C29 90 10 75 10 50V15Z', rounded: 'M26 4H74Q96 4 96 26V74Q96 96 74 96H26Q4 96 4 74V26Q4 4 26 4Z', diamond: 'M50 2L98 50L50 98L2 50Z', hex: 'M50 2L92 26V74L50 98L8 74V26Z' };
+const ICONS = [
+  ['Realeza e glória', ['🏆', '🥇', '🏅', '🎖️', '👑', '🔱', '⚜️', '🛡️', '⚔️', '💎', '⭐', '🌟', '✨', '🔥', '⚡', '💥', '🚀', '💀']],
+  ['Bichos', ['🦁', '🐯', '🐺', '🦊', '🐻', '🐼', '🦅', '🦉', '🐍', '🐉', '🦈', '🐊', '🐢', '🦂', '🐝', '🦄', '🐗', '🦍', '🐘', '🦏', '🐎', '🐆', '🐙', '🦇']],
+  ['Natureza', ['🌵', '🌞', '🌙', '❄️', '🌊', '🌪️', '🌋', '🍀', '🌹', '🌴', '🍁', '🌶️']],
+  ['Esportes e outros', ['⚽', '🏀', '🏐', '🎾', '🏓', '🎱', '🎯', '🎮', '♟️', '🎲', '🃏', '🥊', '👽', '🤖', '🎩', '🧠', '💪', '🍺', '🍕', '🏴‍☠️']],
+];
 function lum(hex) { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
 function initials(name) { const w = String(name || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
 let bseq = 0;
 function badge(p, size = 28) {
   if (!p) return `<span class="badge" style="width:${size}px;height:${size}px"></span>`;
-  const c1 = p.c1 || '#1e88e5', c2 = p.c2 || '#f5f5f5', pat = p.pat || 'solid', id = 'bc' + (++bseq);
-  let inner = '';
-  if (pat === 'stripes') inner = [0, 1, 2, 3, 4].map((i) => `<rect x="${10 + i * 20}" y="0" width="10" height="100" fill="${c2}"/>`).join('');
-  else if (pat === 'hoops') inner = [0, 1, 2, 3, 4].map((i) => `<rect x="0" y="${10 + i * 20}" width="100" height="10" fill="${c2}"/>`).join('');
-  else if (pat === 'halves') inner = `<rect x="50" y="0" width="50" height="100" fill="${c2}"/>`;
-  else if (pat === 'band') inner = `<rect x="0" y="36" width="100" height="28" fill="${c2}"/>`;
+  const c1 = p.c1 || '#1e88e5', c2 = p.c2 || '#f5f5f5', pat = p.pat || 'solid', id = 'bc' + (++bseq), shape = SHAPE_PATH[p.shape] ? p.shape : 'circle', path = SHAPE_PATH[shape];
+  const R = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c2}"/>`;
+  const rng = (n) => Array.from({ length: n }, (_, i) => i);
+  let inner = '', defs = '', base = `<path d="${path}" fill="${c1}"/>`;
+  if (pat === 'stripes') inner = rng(5).map((i) => R(10 + i * 20, 0, 10, 100)).join('');
+  else if (pat === 'stripesT') inner = rng(10).map((i) => R(5 + i * 10, 0, 5, 100)).join('');
+  else if (pat === 'stripesW') inner = [20, 60].map((x) => R(x, 0, 20, 100)).join('');
+  else if (pat === 'hoops') inner = rng(5).map((i) => R(0, 10 + i * 20, 100, 10)).join('');
+  else if (pat === 'hoopsT') inner = rng(10).map((i) => R(0, 5 + i * 10, 100, 5)).join('');
+  else if (pat === 'hoopsW') inner = [20, 60].map((y) => R(0, y, 100, 20)).join('');
+  else if (pat === 'halves') inner = R(50, 0, 50, 100);
+  else if (pat === 'halvesH') inner = R(0, 50, 100, 50);
+  else if (pat === 'quarters') inner = R(50, 0, 50, 50) + R(0, 50, 50, 50);
+  else if (pat === 'band') inner = R(0, 36, 100, 28);
+  else if (pat === 'bandV') inner = R(36, 0, 28, 100);
+  else if (pat === 'sash') inner = `<polygon points="0,22 22,0 100,78 78,100" fill="${c2}"/>`;
+  else if (pat === 'diag') inner = `<polygon points="100,0 100,100 0,100" fill="${c2}"/>`;
+  else if (pat === 'checks') inner = rng(16).filter((i) => ((i % 4) + Math.floor(i / 4)) % 2).map((i) => R((i % 4) * 25, Math.floor(i / 4) * 25, 25, 25)).join('');
+  else if (pat === 'cross') inner = R(42, 0, 16, 100) + R(0, 42, 100, 16);
   else if (pat === 'dot') inner = `<circle cx="50" cy="50" r="22" fill="${c2}"/>`;
-  const showIni = pat === 'solid' || p.ini;
+  else if (pat === 'gradient') { defs = `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`; base = `<path d="${path}" fill="url(#${id}g)"/>`; }
+  const ico = p.ico || '';
+  const showIni = !ico && (pat === 'solid' || p.ini);
   const ink = lum(pat === 'dot' ? c2 : c1) > 0.6 ? '#111' : '#fff';
-  const txt = showIni ? `<text x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="${pat === 'solid' ? 40 : 34}" font-weight="700" fill="${ink}" style="fill:${ink};font-size:${pat === 'solid' ? 40 : 34}px">${esc(initials(p.name))}</text>` : '';
-  return `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="48"/></clipPath></defs><circle cx="50" cy="50" r="48" fill="${c1}"/><g clip-path="url(#${id})">${inner}</g><circle cx="50" cy="50" r="48" fill="none" stroke="#ffffff33" stroke-width="3"/>${txt}</svg>`;
+  const txt = ico ? `<text x="50" y="53" text-anchor="middle" dominant-baseline="central" style="font-size:52px;font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif">${ico}</text>`
+    : showIni ? `<text x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="${pat === 'solid' ? 40 : 34}" font-weight="700" fill="${ink}" style="fill:${ink};font-size:${pat === 'solid' ? 40 : 34}px">${esc(initials(p.name))}</text>` : '';
+  return `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><clipPath id="${id}"><path d="${path}"/></clipPath>${defs}</defs>${base}<g clip-path="url(#${id})">${inner}</g><path d="${path}" fill="none" stroke="#ffffff33" stroke-width="3"/>${txt}</svg>`;
 }
+
+/* ---------- Troféus (10 modelos) ---------- */
+const G1 = '#ffc107', G2 = '#e08a00', G3 = '#ffe082', DK = '#7a4a12';
+const starPts = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r : R; return (cx + q * Math.cos(a)).toFixed(1) + ',' + (cy + q * Math.sin(a)).toFixed(1); }).join(' ');
+const baseP = `<rect x="34" y="80" width="32" height="8" rx="2" fill="${G2}"/><rect x="28" y="88" width="44" height="7" rx="2" fill="${DK}"/>`;
+const stemP = `<rect x="45" y="62" width="10" height="18" fill="${G2}"/>`;
+const TROPHIES = [
+  ['taca', 'Taça', `<path d="M30 12h40v22c0 16-9 26-20 26s-20-10-20-26z" fill="${G1}"/><path d="M30 18H16c0 14 6 22 15 25M70 18h14c0 14-6 22-15 25" stroke="${G2}" stroke-width="5" fill="none"/><path d="M36 18v16c0 8 3 14 7 18" stroke="${G3}" stroke-width="4" fill="none" stroke-linecap="round"/>${stemP}${baseP}`],
+  ['orelhas', 'Orelhudo', `<path d="M24 12h52l-4 30c-2 12-12 20-22 20s-20-8-22-20z" fill="${G1}"/><circle cx="16" cy="30" r="11" fill="none" stroke="${G2}" stroke-width="6"/><circle cx="84" cy="30" r="11" fill="none" stroke="${G2}" stroke-width="6"/><polygon points="${starPts(50, 33, 12, 5)}" fill="${G3}"/>${stemP}${baseP}`],
+  ['mundo', 'Globo', `<circle cx="50" cy="34" r="25" fill="${G1}"/><path d="M25 34h50M50 9v50M33 15c10 12 10 30 0 38M67 15c-10 12-10 30 0 38" stroke="${G2}" stroke-width="2.5" fill="none"/><path d="M36 22c4-6 10-9 16-9" stroke="${G3}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M34 62h32l-4 8H38z" fill="${G2}"/><rect x="45" y="68" width="10" height="12" fill="${G2}"/>${baseP}`],
+  ['estrela', 'Estrela', `<polygon points="${starPts(50, 36, 34, 15)}" fill="${G1}" stroke="${G2}" stroke-width="3" stroke-linejoin="round"/><rect x="41" y="64" width="18" height="16" fill="${G2}"/>${baseP}`],
+  ['escudo', 'Escudo', `<path d="M50 8L82 18V42C82 58 68 68 50 76C32 68 18 58 18 42V18Z" fill="${G1}" stroke="${G2}" stroke-width="3"/><polygon points="${starPts(50, 38, 15, 6.5)}" fill="${G3}"/><rect x="42" y="72" width="16" height="9" fill="${G2}"/>${baseP}`],
+  ['coroa', 'Coroa', `<path d="M14 72L10 30L34 50L50 18L66 50L90 30L86 72Z" fill="${G1}" stroke="${G2}" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="72" width="72" height="12" rx="3" fill="${G2}"/><circle cx="10" cy="28" r="5" fill="${G3}"/><circle cx="50" cy="15" r="5" fill="${G3}"/><circle cx="90" cy="28" r="5" fill="${G3}"/><circle cx="50" cy="78" r="3.5" fill="${G3}"/>`],
+  ['bola', 'Bola', `<circle cx="50" cy="36" r="26" fill="#fafafa" stroke="${G2}" stroke-width="3"/><polygon points="50,24 61,32 57,45 43,45 39,32" fill="${DK}"/><path d="M50 24V12M61 32l12-5M57 45l8 10M43 45l-8 10M39 32l-12-5" stroke="${DK}" stroke-width="2.5"/><path d="M36 64h28l-3 8H39z" fill="${G2}"/>${baseP}`],
+  ['calice', 'Cálice', `<path d="M32 12h36l-4 30c-1 9-6 14-14 14s-13-5-14-14z" fill="${G1}"/><rect x="32" y="12" width="36" height="7" rx="2" fill="${G3}"/><path d="M40 26c1 8 3 13 7 16" stroke="${G3}" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="46" y="56" width="8" height="14" fill="${G2}"/><ellipse cx="50" cy="71" rx="9" ry="4" fill="${G2}"/>${baseP}`],
+  ['louros', 'Louros', `<path d="M50 78C26 74 14 56 14 34M50 78C74 74 86 56 86 34" stroke="${G2}" stroke-width="3" fill="none"/>${[[18, 62, -50], [14, 50, -35], [14, 38, -20], [18, 27, -5], [26, 18, 10], [82, 62, 50], [86, 50, 35], [86, 38, 20], [82, 27, 5], [74, 18, -10]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="9" fill="${G1}" transform="rotate(${r} ${x} ${y})"/>`).join('')}<polygon points="${starPts(50, 44, 20, 8.5)}" fill="${G1}" stroke="${G2}" stroke-width="2.5" stroke-linejoin="round"/><rect x="30" y="84" width="40" height="9" rx="2" fill="${DK}"/>`],
+  ['diamante', 'Diamante', `<path d="M26 22h48l18 20L50 84 8 42z" fill="#4fc3f7" stroke="#0277bd" stroke-width="3" stroke-linejoin="round"/><path d="M8 42h84M36 22l-6 20 20 42 20-42-6-20M26 22l10 0M74 22l-10 0" stroke="#e1f5fe" stroke-width="2" fill="none"/><rect x="30" y="88" width="40" height="7" rx="2" fill="${DK}"/>`],
+];
+const trophy = (k, size = 48) => { const t = TROPHIES.find((x) => x[0] === k) || TROPHIES[0]; return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${t[1]}">${t[2]}</svg>`; };
 
 /* ---------- Esportes ---------- */
 const SPORTS = [['Tênis de mesa', '🏓'], ['Futebol', '⚽'], ['Futsal', '⚽'], ['Sinuca', '🎱'], ['Snooker', '🎱'], ['Basquete', '🏀'], ['Vôlei', '🏐'], ['Futevôlei', '🏐'], ['Tênis', '🎾'], ['Pádel', '🎾'], ['Pebolim', '🕹️'], ['Dardos', '🎯'], ['Xadrez', '♟️'], ['Damas', '⚪'], ['Dominó', '🎲'], ['Truco', '🃏'], ['Videogame', '🎮'], ['Boliche', '🎳'], ['Outro', '🏆']];
@@ -598,6 +657,63 @@ function genStats(pid) {
   });
   return o;
 }
+/* resultado final do torneio (só quando todas as fases terminaram) */
+function pickThird(t, ids) {
+  if (ids.length < 2) return ids[0] || null;
+  const rows = {}; playerAgg(t.phases).forEach((r) => { rows[r.id] = r; });
+  const g = (id) => rows[id] || { v: 0, sw: 0, sl: 0, pf: 0, pa: 0 };
+  return ids.slice().sort((x, y) => g(y).v - g(x).v || (g(y).sw - g(y).sl) - (g(x).sw - g(x).sl) || (g(y).pf - g(y).pa) - (g(x).pf - g(x).pa) || String(x).localeCompare(String(y)))[0];
+}
+function tResult(t) {
+  if (!t || !allDone(t)) return null;
+  const ph = t.phases[t.phases.length - 1];
+  if (ph.type === 'knockout') {
+    const f = ph.matches.find((m) => m.label === 'Final'); if (!f) return null;
+    const champ = winnerOf(ph, f), vice = loserOf(ph, f); if (!isReal(champ)) return null;
+    let third = null, auto = false;
+    const tm = ph.matches.find((m) => m.label === 'Terceiro lugar');
+    if (tm) { const w = winnerOf(ph, tm); if (isReal(w)) third = w; }
+    else { const losers = ph.matches.filter((m) => m.label === 'Semifinais').map((m) => loserOf(ph, m)).filter(isReal); if (losers.length) { third = pickThird(t, losers); auto = losers.length > 1; } }
+    return { champ, vice: isReal(vice) ? vice : null, third, auto };
+  }
+  if (ph.type === 'league' || (ph.type === 'groups' && ph.cfg.mode === 'misto')) {
+    const rows = standings(ph, ph.playerIds, ph.matches);
+    return rows.length ? { champ: rows[0].id, vice: rows[1] ? rows[1].id : null, third: rows[2] ? rows[2].id : null, auto: false } : null;
+  }
+  return null;
+}
+function playerTitles(pid) {
+  const out = [];
+  S.tournaments.slice().sort((a, b) => (b.created || 0) - (a.created || 0)).forEach((t) => {
+    if (t.count === false) return; const r = tResult(t); if (!r) return;
+    const pos = r.champ === pid ? 1 : r.vice === pid ? 2 : r.third === pid ? 3 : 0;
+    if (pos) out.push({ t, pos });
+  });
+  return out.sort((a, b) => a.pos - b.pos);
+}
+const isLastPhase = (t, ph) => t && t.phases[t.phases.length - 1] === ph;
+function podiumHtml(t, r) {
+  const col = (id, pos) => {
+    if (!id) return `<div class="pcol p${pos}" style="visibility:hidden"><div class="pstep"></div></div>`;
+    const top = pos === 1 ? `<div style="display:flex;align-items:center;gap:6px">${badge(P(id), 60)}${trophy(t.trophy || 'taca', 62)}</div>` : badge(P(id), pos === 2 ? 50 : 44);
+    return `<div class="pcol p${pos}">${top}<div class="pn">${esc(pname(id))}</div><div class="pstep">${pos === 1 ? '🥇' : pos === 2 ? '🥈' : '🥉'}</div></div>`;
+  };
+  return `<div class="podium">${col(r.vice, 2)}${col(r.champ, 1)}${col(r.third, 3)}</div>${r.auto ? '<div class="muted small" style="text-align:center">3º lugar: semifinalista eliminado com mais vitórias, depois saldo de sets e de pontos.</div>' : ''}`;
+}
+const podiumCard = (t, r) => `<div class="card" style="text-align:center"><b>Pódio</b>${podiumHtml(t, r)}</div>`;
+function showPodium(t, ph) {
+  const r = tResult(t); if (!r) return toast('Torneio concluído.');
+  confetti();
+  openModal(() => `${xbtn}<h2>${esc(t.name).toUpperCase()}</h2><div style="text-align:center"><div class="muted">Pódio</div>${podiumHtml(t, r)}</div><div class="acts"><button class="btn primary" data-act="champOk">OK</button></div>`, { t, ph, cls: 'wide' });
+}
+function titlesCard(pid) {
+  const L = playerTitles(pid); if (!L.length) return '';
+  const nm = (t) => (/^torneio/i.test(t.name) ? t.name : 'torneio ' + t.name);
+  const n = (k) => L.filter((x) => x.pos === k).length;
+  const shelf = L.filter((x) => x.pos === 1).map((x) => `<span title="${esc(x.t.name)}">${trophy(x.t.trophy || 'taca', 48)}</span>`).join('');
+  const lines = L.map((x) => `<div class="ach"><span style="width:26px;display:inline-flex;justify-content:center">${x.pos === 1 ? trophy(x.t.trophy || 'taca', 24) : x.pos === 2 ? '🥈' : '🥉'}</span><span>${x.pos === 1 ? 'Campeão' : x.pos === 2 ? 'Vice-campeão' : 'Terceiro lugar'} do ${esc(nm(x.t))}</span></div>`).join('');
+  return `<div class="card"><div style="text-align:center"><b>Conquistas</b><div class="muted small">${[n(1) ? '🏆 ×' + n(1) : '', n(2) ? '🥈 ×' + n(2) : '', n(3) ? '🥉 ×' + n(3) : ''].filter(Boolean).join('  ')}</div></div>${shelf ? `<div class="shelf">${shelf}</div>` : ''}${lines}</div>`;
+}
 const autoLevel = (pid) => { const g = genStats(pid); return g.j >= 10 ? Math.round(((g.t.v + g.t.e / 2) / g.j) * 100) : 50; };
 
 /* ============================================================
@@ -641,6 +757,7 @@ function viewTournament() {
     body = `<div class="card"><div class="field"><label>Nome do torneio</label><input class="inp" id="tname" data-chg="tname" data-cnt="1" maxlength="40" value="${esc(t.name)}"><span class="counter" id="cnt">${t.name.length}/40</span></div>
       <div class="setrow" data-act="pickSport" style="cursor:pointer"><span>Esporte</span><span class="acc">${sportIcon(t.sport)} ${esc(t.sport)}</span></div>
       <div class="setrow"><span>Participantes</span><div class="seg" style="min-width:230px"><button class="${t.mode === 'single' ? 'on' : ''}" data-act="tMode" data-k="single">Individual</button><button class="${t.mode === 'team' ? 'on' : ''}" data-act="tMode" data-k="team">Times / Duplas</button></div></div>
+      <div class="setrow" data-act="pickTrophy" style="cursor:pointer"><span>Troféu</span><span class="acc" style="display:flex;align-items:center;gap:6px">${trophy(t.trophy || 'taca', 30)} ${esc((TROPHIES.find((x) => x[0] === (t.trophy || 'taca')) || TROPHIES[0])[1])}</span></div>
       <div class="setrow"><div><div>Contar nas estatísticas gerais</div><div class="muted small">Desligue para torneios de teste ou brincadeira.</div></div>${toggle('tCount', t.count !== false)}</div></div>
       ${allDone(t) ? `<button class="btn primary block" data-act="newSeason">Criar nova temporada</button>` : ''}
       <button class="btn danger block" style="margin-top:12px" data-act="delT" data-id="${t.id}">Excluir torneio</button>`;
@@ -746,10 +863,11 @@ function viewStand(ph) {
       return `<tr>${pos}${nm}<td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${sg(r.sd)}</td><td>${sg(r.pd)}</td><td><b>${r.pts}</b></td></tr>`;
     }).join('');
     const done = groupComplete(ph, g.name);
-    const win = done && rows[0] ? `<div class="winner"><div class="k">VENCEDOR</div><div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-top:6px">${badge(P(rows[0].id), 44)}<b>${esc(pname(rows[0].id))}</b></div></div>` : '';
+    const win = '';
     return `<div class="card">${g.name ? `<div class="sec" style="margin:0 0 6px">${esc(g.name)}</div>` : ''}<table class="tbl ${m === 'sequencia' ? 'seq' : m === 'compacto' ? 'cmp' : ''}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${win}</div>`;
   }).join('');
-  return `<div class="toolbar"><div class="seg" style="flex:1">${[['compacto', 'Compacto'], ['completo', 'Completo'], ['sequencia', 'Sequência']].map(([k, l]) => `<button class="${m === k ? 'on' : ''}" data-act="stMode" data-k="${k}">${l}</button>`).join('')}</div></div>${out}${any ? '<div class="note">ⓘ Pontos bônus/de penalidade aplicados.</div>' : ''}<div class="leg" style="flex-wrap:wrap;justify-content:flex-start;gap:10px 16px;margin:12px 2px 2px"><span><i class="pos good" style="width:14px;height:14px;margin-right:6px"></i>promovidos</span><span><i class="pos good2" style="width:14px;height:14px;margin-right:6px"></i>promovidos (secundário)</span><span><i class="pos bad2" style="width:14px;height:14px;margin-right:6px"></i>rebaixados (secundário)</span><span><i class="pos bad" style="width:14px;height:14px;margin-right:6px"></i>rebaixados</span></div><div class="note">±S = saldo de sets · ±P = saldo de pontos</div>`;
+  const [tt0] = findTP(ph.id), res0 = isLastPhase(tt0, ph) ? tResult(tt0) : null;
+  return `<div class="toolbar"><div class="seg" style="flex:1">${[['compacto', 'Compacto'], ['completo', 'Completo'], ['sequencia', 'Sequência']].map(([k, l]) => `<button class="${m === k ? 'on' : ''}" data-act="stMode" data-k="${k}">${l}</button>`).join('')}</div></div>${out}${res0 ? podiumCard(tt0, res0) : ''}${any ? '<div class="note">ⓘ Pontos bônus/de penalidade aplicados.</div>' : ''}<div class="leg" style="flex-wrap:wrap;justify-content:flex-start;gap:10px 16px;margin:12px 2px 2px"><span><i class="pos good" style="width:14px;height:14px;margin-right:6px"></i>promovidos</span><span><i class="pos good2" style="width:14px;height:14px;margin-right:6px"></i>promovidos (secundário)</span><span><i class="pos bad2" style="width:14px;height:14px;margin-right:6px"></i>rebaixados (secundário)</span><span><i class="pos bad" style="width:14px;height:14px;margin-right:6px"></i>rebaixados</span></div><div class="note">±S = saldo de sets · ±P = saldo de pontos</div>`;
 }
 function matchCard(ph, m) {
   const a = side(ph, m, 'home'), b = side(ph, m, 'away'), r = matchRes(m), ok = playable(ph, m), v = viewM(m);
@@ -789,8 +907,8 @@ function viewBracket(ph) {
   };
   const cols = rounds.map((ms) => `<div class="bcol"><h4>${esc(ms[0].label)}${ms[0].games && ms[0].games.length > 1 ? ' · série de ' + ms[0].games.length : ''}</h4><div class="bslots">${ms.map((m) => `<div class="slot">${cell(m)}</div>`).join('')}</div></div>`).join('');
   const third = ph.matches.find((m) => m.label === 'Terceiro lugar');
-  const ch = champion(ph);
-  return `<div class="bracket">${cols}</div>${third ? `<div class="rh">Terceiro lugar</div>${matchCard(ph, third)}` : ''}${isReal(ch) && phaseComplete(ph) ? `<div class="winner"><div class="k">CAMPEÃO</div><div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-top:6px">${badge(P(ch), 48)}<b>${esc(pname(ch))}</b></div></div>` : ''}`;
+  const [tt0] = findTP(ph.id), res0 = isLastPhase(tt0, ph) ? tResult(tt0) : null;
+  return `<div class="bracket">${cols}</div>${third ? `<div class="rh">Terceiro lugar</div>${matchCard(ph, third)}` : ''}${res0 ? podiumCard(tt0, res0) : ''}`;
 }
 function viewChart(ph) {
   const gs = phGroups(ph).filter((g) => g.ids.length);
@@ -828,6 +946,21 @@ function donut(title, o) {
   [[o.v, '#4caf50'], [o.e, '#9e9e9e'], [o.d, '#f44336']].forEach(([n, c]) => { if (!n) return; const len = (n / tot) * C; arcs += `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${c}" stroke-width="34" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)"/>`; off += len; });
   return `<div class="card"><h3>${title}</h3><svg viewBox="0 0 180 180" width="170" height="170">${arcs}<text x="90" y="96" text-anchor="middle" style="fill:var(--text);font-size:22px;font-weight:700">${tot}</text></svg><div class="leg"><span><i style="background:#4caf50"></i>${o.v} V (${Math.round((o.v / tot) * 100)}%)</span><span><i style="background:#9e9e9e"></i>${o.e} E</span><span><i style="background:#f44336"></i>${o.d} D (${Math.round((o.d / tot) * 100)}%)</span></div></div>`;
 }
+function badgeEditor(p) {
+  const tab = ui.btab || 'forma', cur = (k) => (p[k] || (k === 'pat' ? 'solid' : k === 'shape' ? 'circle' : '')) ;
+  const tabs4 = [['forma', 'Formato'], ['div', 'Divisão'], ['cores', 'Cores'], ['adorno', 'Adorno']];
+  let h = `<div class="seg" style="margin-bottom:12px">${tabs4.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="pbTab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  if (tab === 'forma') h += `<div class="swatches">${SHAPES.map(([k, l]) => `<button class="pat ${cur('shape') === k ? 'on' : ''}" data-act="pShape" data-k="${k}">${badge({ ...p, shape: k }, 46)}${l}</button>`).join('')}</div>`;
+  else if (tab === 'div') h += `<div class="swatches">${PATTERNS.map(([k, l]) => `<button class="pat ${cur('pat') === k ? 'on' : ''}" data-act="pPat" data-k="${k}">${badge({ ...p, pat: k }, 42)}${l}</button>`).join('')}</div>`;
+  else if (tab === 'cores') {
+    const row = (k, l) => `<div class="lbl">${l}</div><div class="swatches" style="margin-bottom:14px">${COLORS.map((c) => `<button class="sw ${(p[k] || (k === 'c1' ? '#1e88e5' : '#f5f5f5')) === c ? 'on' : ''}" style="background:${c}" data-act="pCol" data-k="${k}" data-v="${c}" aria-label="${c}"></button>`).join('')}<input type="color" data-chg="pcolor" data-k="${k}" value="${p[k] || (k === 'c1' ? '#1e88e5' : '#f5f5f5')}" style="width:34px;height:34px;border:0;padding:0;background:none" aria-label="Cor livre"></div>`;
+    h += row('c1', 'Cor principal') + row('c2', 'Cor do detalhe') + '<button class="btn ghost" data-act="pSwap">⇄ Trocar as duas cores</button>';
+  } else {
+    h += `<div class="egrid" style="margin-bottom:10px"><button class="${p.ico ? '' : 'on'}" data-act="pIco" data-v="" style="font-size:13px">Iniciais</button></div>` + ICONS.map(([l, list]) => `<div class="lbl" style="margin-top:8px">${l}</div><div class="egrid">${list.map((e) => `<button class="${p.ico === e ? 'on' : ''}" data-act="pIco" data-v="${e}">${e}</button>`).join('')}</div>`).join('');
+    if (!p.ico) h += `<div class="setrow" style="margin-top:12px"><span>Mostrar iniciais</span>${toggle('pIni', p.ini || (p.pat || 'solid') === 'solid')}</div>`;
+  }
+  return h;
+}
 function viewPlayer() {
   const p = P(ui.pid); if (!p) return viewHome();
   const tb = tabs([['dados', 'Dados', 'ℹ️'], ['stats', 'Estatísticas', '📊']], ui.patab, 'paTab');
@@ -836,13 +969,11 @@ function viewPlayer() {
     body = `<div class="card" style="text-align:center">${badge(p, 84)}</div>
       <div class="card"><div class="field"><label>Nome</label><input class="inp" data-chg="pname" maxlength="40" value="${esc(p.name)}"></div>
       <div class="field"><label>Nível (0 a 100) — usado no sorteio por nível. Vazio = 50.</label><div style="display:flex;gap:8px;align-items:end"><input class="inp" data-chg="plvl" type="number" min="0" max="100" inputmode="numeric" value="${p.lvl ?? ''}"><button class="btn" data-act="autoLvl">Pelo aproveitamento</button></div><div class="muted small" style="margin-top:6px">Opcional: com 10+ partidas usa vitórias ÷ jogos (empate vale ½); antes disso, 50.</div></div></div>
-      <div class="card"><div class="lbl">Desenho</div><div class="swatches" style="margin-bottom:12px">${PATTERNS.map(([k, l]) => `<button class="pat ${(p.pat || 'solid') === k ? 'on' : ''}" data-act="pPat" data-k="${k}">${badge({ ...p, pat: k }, 38)}${l}</button>`).join('')}</div>
-      <div class="lbl">Cor principal</div><div class="swatches" style="margin-bottom:12px">${COLORS.map((c) => `<button class="sw ${(p.c1 || '#1e88e5') === c ? 'on' : ''}" style="background:${c}" data-act="pCol" data-k="c1" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
-      <div class="lbl">Cor do detalhe</div><div class="swatches" style="margin-bottom:12px">${COLORS.map((c) => `<button class="sw ${(p.c2 || '#f5f5f5') === c ? 'on' : ''}" style="background:${c}" data-act="pCol" data-k="c2" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
-      <div class="setrow"><span>Mostrar iniciais</span>${toggle('pIni', p.ini || (p.pat || 'solid') === 'solid')}</div></div>`;
+      <div class="card">${badgeEditor(p)}</div>`;
   } else {
     const g = genStats(p.id);
     body = `<div class="card" style="text-align:center"><b>Estatísticas gerais</b><div class="muted small">Soma de todos os torneios que contam nas estatísticas</div><div style="display:flex;gap:18px;justify-content:center;margin-top:10px;flex-wrap:wrap"><div><b style="font-size:22px">${g.torneios}</b><div class="muted small">torneios</div></div><div><b style="font-size:22px">${g.j}</b><div class="muted small">partidas</div></div><div><b style="font-size:22px">${g.sw}–${g.sl}</b><div class="muted small">sets</div></div><div><b style="font-size:22px">${g.pf}–${g.pa}</b><div class="muted small">pontos</div></div></div></div>
+      ${titlesCard(p.id)}
       <div class="donuts">${donut('Total', g.t)}${donut('Partidas em casa', g.h)}${donut('Partidas fora', g.a)}</div><div class="note">Em casa = jogador listado primeiro na partida.</div>`;
   }
   return topBar({ title: p.name, sub: 'Jogador', back: true }) + tb + `<main class="wrap">${body}</main>`;
@@ -867,11 +998,13 @@ function sportModal() {
   const t = T();
   openModal(() => `${xbtn}<h2>SELECIONE UM ESPORTE</h2><div class="fmt" style="grid-template-columns:repeat(3,1fr)">${SPORTS.map(([n, i]) => `<button data-act="setSport" data-k="${esc(n)}" style="padding:12px 4px"><span class="ic">${i}</span><span class="small">${esc(n)}</span></button>`).join('')}</div>`, { cls: 'wide' });
 }
+function trophyGrid(cur, act) { return `<div class="tgrid">${TROPHIES.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}">${trophy(k, 44)}<span>${l}</span></button>`).join('')}</div>`; }
 function newTournamentModal() {
-  const st = { sport: 'Tênis de mesa', mode: 'single' };
-  openModal(() => `${xbtn}<h2>NOVO TORNEIO</h2><div class="field"><label>Nome</label><input class="inp" id="ntName" maxlength="40" placeholder="Ex.: Torneio da Semana Santa" autofocus></div>
+  const st = { sport: 'Tênis de mesa', mode: 'single', trophy: 'taca', name: '' };
+  openModal(() => `${xbtn}<h2>NOVO TORNEIO</h2><div class="field"><label>Nome</label><input class="inp" id="ntName" maxlength="40" placeholder="Ex.: Torneio da Semana Santa" value="${esc(st.name)}"></div>
     <div class="lbl" style="margin-top:12px">Esporte</div><div class="chips" style="margin-top:0">${SPORTS.map(([n, i]) => `<button class="chip ${st.sport === n ? 'acc' : ''}" style="border:0;${st.sport === n ? 'background:var(--accent);color:var(--ink);font-weight:700' : 'color:var(--text)'}" data-act="ntSport" data-k="${esc(n)}">${i} ${esc(n)}</button>`).join('')}</div>
     <div class="lbl" style="margin-top:14px">Participantes</div><div class="seg"><button class="${st.mode === 'single' ? 'on' : ''}" data-act="ntMode" data-k="single">Individual</button><button class="${st.mode === 'team' ? 'on' : ''}" data-act="ntMode" data-k="team">Times / Duplas</button></div>
+    <div class="lbl" style="margin-top:14px">Troféu do campeão</div>${trophyGrid(st.trophy, 'ntTrophy')}
     <div class="acts"><button class="btn" data-act="closeModal">Cancelar</button><button class="btn primary" data-act="ntCreate">Criar</button></div>`, { st, cls: 'wide' });
 }
 function selectPlayersModal(title, exclude, okLabel, onOk, preset) {
@@ -972,22 +1105,9 @@ function collectMatch(mo) {
 function downstream(ph, m) { return ph.matches.filter((x) => [x.homeRef, x.awayRef].some((r) => r && (r.w === m.id || r.l === m.id))); }
 function afterMatchSaved(t, ph, m, wasGroup, wasPhase) {
   save(); closeAll(); render();
-  const grp = ph.type === 'groups' && ph.cfg.mode === 'normal' ? m.group : '';
-  if (ph.type === 'knockout') {
-    if (!wasPhase && phaseComplete(ph)) {
-      const ch = champion(ph);
-      confetti();
-      openModal(() => `${xbtn}<h2>VENCEDOR</h2><div style="text-align:center"><div class="muted">${esc(ph.name)}</div><div style="margin:10px 0">${badge(P(ch), 96)}</div><b style="font-size:20px">${esc(pname(ch))}</b></div><div class="acts"><button class="btn primary" data-act="champOk">OK</button></div>`, { t, ph });
-    }
-    return;
-  }
-  const nowGroup = groupComplete(ph, grp), nowPhase = phaseComplete(ph);
-  if ((!wasGroup && nowGroup) || (!wasPhase && nowPhase)) {
-    const rows = standings(ph, phGroups(ph).find((g) => g.name === (ph.type === 'groups' ? m.group : '')).ids, matchesOf(ph, ph.type === 'groups' ? m.group : ''));
-    if (ph.cfg.mode === 'misto' && ph.type === 'groups' && !nowPhase) return;
-    confetti();
-    openModal(() => `${xbtn}<h2>VENCEDOR</h2><div style="text-align:center"><div class="muted">${esc(ph.type === 'groups' ? (ph.cfg.mode === 'misto' ? ph.name : m.group) : ph.name)}</div><div style="margin:10px 0">${badge(P(rows[0].id), 96)}</div><b style="font-size:20px">${esc(pname(rows[0].id))}</b></div><div class="acts"><button class="btn primary" data-act="winOk">OK</button></div>`, { t, ph, nowPhase });
-  }
+  if (wasPhase || !phaseComplete(ph)) return;
+  if (isLastPhase(t, ph) && allDone(t)) showPodium(t, ph);
+  else if (ph.type !== 'knockout') promotionDialog(t, ph);
 }
 function promotionDialog(t, ph) {
   const later = t.phases.slice(t.phases.indexOf(ph) + 1);
@@ -1012,7 +1132,7 @@ const A = {
     openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v1.2</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v1.3</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     flush();
@@ -1028,11 +1148,14 @@ const A = {
   },
   /* torneios */
   newT() { newTournamentModal(); },
-  ntSport(d) { const m = topModal(); m.st.sport = d.k; paintModals(); const n = $('#ntName'); },
-  ntMode(d) { const m = topModal(); m.st.mode = d.k; paintModals(); },
+  ntSport(d) { const m = topModal(); m.st.name = ($('#ntName') || {}).value || m.st.name; m.st.sport = d.k; paintModals(); },
+  ntMode(d) { const m = topModal(); m.st.name = ($('#ntName') || {}).value || m.st.name; m.st.mode = d.k; paintModals(); },
+  ntTrophy(d) { const m = topModal(); m.st.name = ($('#ntName') || {}).value || m.st.name; m.st.trophy = d.k; paintModals(); },
+  pickTrophy() { const t = T(); openModal(() => `${xbtn}<h2>TROFÉU DO CAMPEÃO</h2>${trophyGrid(t.trophy || 'taca', 'setTrophy')}`, { cls: 'wide' }); },
+  setTrophy(d) { T().trophy = d.k; save(); closeAll(); render(); },
   ntCreate() {
     const m = topModal(), name = ($('#ntName').value || '').trim(); if (!name) return toast('Dê um nome ao torneio.');
-    const t = newTournament(name, m.st.sport, m.st.mode); S.tournaments.push(t); save(); closeAll();
+    const t = newTournament(name, m.st.sport, m.st.mode); t.trophy = m.st.trophy || 'taca'; S.tournaments.push(t); save(); closeAll();
     setUi({ view: 'tournament', tid: t.id, ttab: 'formato' }, true);
   },
   openT(d) { setUi({ view: 'tournament', tid: d.id, ttab: 'detalhes' }, true); },
@@ -1194,6 +1317,10 @@ const A = {
     confirmBox(used ? `<b>${esc(p.name)}</b> participa de torneios. Excluir mesmo assim? As partidas dele continuam, mas o nome aparecerá como “?”.` : `Excluir <b>${esc(p.name)}</b>?`, 'Excluir', () => { S.players = S.players.filter((x) => x.id !== d.id); save(); render(); });
   },
   pPat(d) { P(ui.pid).pat = d.k; save(); render(); },
+  pShape(d) { P(ui.pid).shape = d.k; save(); render(); },
+  pIco(d) { P(ui.pid).ico = d.v || ''; save(); render(); },
+  pSwap() { const p = P(ui.pid), a = p.c1 || '#1e88e5'; p.c1 = p.c2 || '#f5f5f5'; p.c2 = a; save(); render(); },
+  pbTab(d) { ui.btab = d.k; render(); },
   pCol(d) { P(ui.pid)[d.k] = d.v; save(); render(); },
   pIni() { const p = P(ui.pid); const cur = p.ini || (p.pat || 'solid') === 'solid'; if ((p.pat || 'solid') === 'solid') return toast('No desenho liso as iniciais sempre aparecem.'); p.ini = !cur; save(); render(); },
   autoLvl() { const p = P(ui.pid); p.lvl = autoLevel(p.id); save(); render(); toast('Nível definido: ' + p.lvl); },
@@ -1212,6 +1339,7 @@ const C = {
   grpf(el) { ui.grp = el.value; render(); },
   fltf(el) { ui.flt = el.value; render(); },
   cgrp(el) { ui.cg = el.value; render(); },
+  pcolor(el) { P(ui.pid)[el.dataset.k] = el.value; save(); render(); },
   pname(el) { const p = P(ui.pid); p.name = el.value.trim() || p.name; save(); render(); },
   plvl(el) { const p = P(ui.pid); const v = el.value.trim(); p.lvl = v === '' ? null : clamp(Math.round(+v), 0, 100); save(); render(); },
   plchk(el) { const m = topModal(); el.checked ? m.st.sel.add(el.dataset.id) : m.st.sel.delete(el.dataset.id); },
