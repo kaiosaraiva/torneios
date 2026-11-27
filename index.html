@@ -472,7 +472,7 @@ function buildBracket(ph) {
 function createCalendar(ph) {
   ph.matches = []; ph.promoted = false;
   if (ph.type === 'knockout') return buildBracket(ph);
-  const add = (rounds, group) => rounds.forEach((r, ri) => r.forEach(([a, b]) => ph.matches.push(mkMatch({ round: ri + 1, group, home: a, away: b }))));
+  const add = (rounds, group) => rounds.forEach((r, ri) => r.forEach(([a, b]) => ph.matches.push(mkMatch({ round: ri + 1, group, home: a, away: b, auto: true }))));
   if (ph.type === 'league') { if (ph.playerIds.length < 2) return false; add(roundRobin(shuffle(ph.playerIds), ph.cfg.enc), ''); return true; }
   if (ph.cfg.mode === 'misto') { if (ph.playerIds.length < 2) return false; add(roundRobin(shuffle(ph.playerIds), ph.cfg.enc), ''); return true; }
   let ok = false;
@@ -511,6 +511,26 @@ function repesc(pri, sec) {
   if (pri.length && pairs.length === pri.length && pow2(pri.length)) { const o = []; pri.forEach((id, i) => o.push(id, null, pairs[i][0], pairs[i][1])); return o; }
   return null;
 }
+/* grupos em pares (A-B, C-D...): o melhor secundário de um grupo enfrenta o pior do outro; vencedor pega um promovido direto */
+function groupRepesc(tops, p1, p2) {
+  const G = tops.length; if (G < 2 || G % 2 || p1 < 1 || p2 < 1) return null;
+  const prim = [], blocks = [];
+  let P = 0, M = 0; const matchesAll = [];
+  for (let g = 0; g < G; g += 2) {
+    const a = tops[g].slice(p1), b = tops[g + 1].slice(p1), s = Math.min(a.length, b.length);
+    const L = []; for (let i = 0; i < s; i++) L.push([a[i], b[s - 1 - i]]);
+    // sobras (grupos com tamanhos diferentes) ficam fora do cruzamento
+    const pr = tops[g].slice(0, p1).concat(tops[g + 1].slice(0, p1));
+    blocks.push({ pr, L }); P += pr.length; M += L.length;
+  }
+  if (!M) return null;
+  if (P === M && pow2(P)) { const o = []; blocks.forEach((bk) => bk.pr.forEach((id, j) => o.push(id, null, bk.L[j][0], bk.L[j][1]))); return o; }
+  const units = [];
+  for (let pos = 0; pos < p1; pos++) tops.forEach((t) => units.push([t[pos], null]));
+  blocks.forEach((bk) => bk.L.forEach((m) => units.push([m[0], m[1]])));
+  let S = 1; while (S < units.length) S *= 2;
+  return seedOrder(Math.max(2, S)).map((x) => units[x - 1] || [null, null]).flat();
+}
 function promoteList(ph) {
   const p1 = ph.cfg.prom || 0, p2 = ph.cfg.prom2 || 0, k = p1 + p2;
   if (ph.type === 'league') {
@@ -529,7 +549,7 @@ function promoteList(ph) {
   ph.groups.forEach((g, gi) => standings(ph, g.playerIds, matchesOf(ph, g.name)).slice(0, k).forEach((r, pos) => all.push({ ...r, pos, gi })));
   all.sort((x, y) => x.pos - y.pos || y.pts - x.pts || y.sd - x.sd || y.pd - x.pd || x.gi - y.gi);
   const ids = all.map((r) => r.id);
-  const order = p1 > 0 && p2 > 0 ? repesc(all.filter((r) => r.pos < p1).map((r) => r.id), all.filter((r) => r.pos >= p1).map((r) => r.id)) : null;
+  const order = groupRepesc(tops, p1, p2);
   return order ? { ids, direct: true, order } : { ids, direct: false };
 }
 function applyPromotion(t, ph, destId, makeCal) {
@@ -941,7 +961,7 @@ function editMatch(mid) {
     ${st.sets.map((s, i) => `<div class="sc"><span class="muted">${i + 1}º set</span><input inputmode="numeric" pattern="[0-9]*" data-set="${i}" data-side="0" value="${esc(s[0])}"><input inputmode="numeric" pattern="[0-9]*" data-set="${i}" data-side="1" value="${esc(s[1])}"></div>`).join('')}
     <div style="display:flex;justify-content:center;gap:16px;margin:8px 0"><button class="btn ghost" data-act="mSets" data-d="-1" ${st.sets.length <= 1 ? 'disabled' : ''}>− set</button><button class="btn ghost" data-act="mSets" data-d="1" ${st.sets.length >= 9 ? 'disabled' : ''}>+ set</button></div>
     <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label>Data</label><input class="inp" id="mDate" type="date" value="${esc(st.date)}"></div><div class="field" style="flex:1"><label>Local</label><select class="inp" id="mLoc"><option value="">—</option>${S.locations.map((l) => `<option value="${l.id}" ${st.loc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div></div>
-    <div class="acts" style="flex-wrap:wrap"><button class="btn" style="background:#ff8a65;color:#1a0a00" data-act="mRand">ALEATÓRIO</button><button class="btn danger" data-act="mDel">EXCLUIR</button><button class="btn primary" data-act="mSave">SALVAR</button></div>`;
+    <div class="acts" style="flex-wrap:wrap"><button class="btn" style="background:#ff8a65;color:#1a0a00" data-act="mRand">ALEATÓRIO</button><button class="btn danger" data-act="mDel">EXCLUIR</button><button class="btn primary" data-act="mSave">SALVAR</button></div>${!m.kr && !m.auto ? '<div style="text-align:center;margin-top:10px"><button class="btn ghost" style="color:#ef5350" data-act="mDelMatch">Excluir partida</button></div>' : ''}`;
   };
   openModal(render, { st, mid });
 }
@@ -992,7 +1012,7 @@ const A = {
     openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v1.1</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v1.2</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     flush();
@@ -1114,6 +1134,10 @@ const A = {
     if (m.games) { const g = m.games[mo.st.g]; g.sets = []; g.done = false; m.done = !!matchRes(m); }
     else { m.sets = []; m.done = false; }
     save(); closeModal(); render();
+  },
+  mDelMatch() {
+    const mo = topModal(), [t, ph] = findTP(ui.phid), m = ph.matches.find((x) => x.id === mo.mid); if (!m || m.kr || m.auto) return;
+    confirmBox('Excluir esta partida do calendário? Ela e o placar serão apagados.', 'Excluir', () => { ph.matches = ph.matches.filter((x) => x.id !== m.id); ph.promoted = false; save(); closeAll(); render(); toast('Partida excluída.'); });
   },
   mGame(d) {
     const mo = topModal(); collectMatch(mo);
