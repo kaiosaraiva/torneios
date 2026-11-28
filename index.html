@@ -156,7 +156,7 @@ select.inp{background:var(--card);padding:10px 8px}
 .lv-pan:active{background:#2a2a30}
 .lv-pan.off{cursor:default;opacity:.85}
 .lv-sc{font-size:min(28vw,36vh);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.lv-nm{font-size:clamp(16px,3vw,28px);font-weight:700;text-align:center;word-break:break-word}
+.lv-sc.sm{font-size:min(15vw,18vh)}.lv-pan{overflow:hidden}.lv-nm{font-size:clamp(16px,3vw,28px);font-weight:700;text-align:center;word-break:break-word}
 .lv-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .lv-clock{font-size:clamp(34px,9vw,84px);font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
 .lv-dots{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:14px}
@@ -731,10 +731,25 @@ function playerAgg(phs) {
   }));
   return Object.values(R);
 }
-function genStats(pid) {
+function forEvents(phs, f) {
+  phs.forEach((ph) => ph.matches.forEach((m) => {
+    const a = side(ph, m, 'home'), b = side(ph, m, 'away'); if (!isReal(a) || !isReal(b)) return;
+    (m.games || [m]).forEach((g) => { if (!g.done || !g.hist || g.hist.k !== 't') return; g.hist.goals.forEach((e) => f(e, e.s ? b : a)); });
+  }));
+}
+function evStats(pid, sport) {
+  const o = { gols: 0, ast: 0, am: 0, vm: 0 };
+  S.tournaments.forEach((t) => { if (t.count === false || (sport && t.sport !== sport)) return; forEvents(t.phases, (e, who) => { if (e.k === 'y') { if (who === pid) o.am++; } else if (e.k === 'r') { if (who === pid) o.vm++; } else { if (who === pid) o.gols++; if (e.a === pid) o.ast++; } }); });
+  return o;
+}
+function playerSports(pid) {
+  const out = []; S.tournaments.forEach((t) => { if (t.count === false || out.includes(t.sport)) return; const g = genStats(pid, t.sport); if (g.j > 0 || g.ast > 0) out.push(t.sport); });
+  return out;
+}
+function genStats(pid, sport) {
   const o = { t: { v: 0, e: 0, d: 0 }, h: { v: 0, e: 0, d: 0 }, a: { v: 0, e: 0, d: 0 }, sw: 0, sl: 0, pf: 0, pa: 0, j: 0, torneios: 0, white: 0 };
   S.tournaments.forEach((t) => {
-    if (t.count === false) return; let inT = false;
+    if (t.count === false || (sport && t.sport !== sport)) return; let inT = false;
     t.phases.forEach((ph) => ph.matches.forEach((m) => {
       const a = side(ph, m, 'home'), b = side(ph, m, 'away');
       if (a !== pid && b !== pid) return;
@@ -747,6 +762,7 @@ function genStats(pid) {
     }));
     if (inT) o.torneios++;
   });
+  Object.assign(o, evStats(pid, sport));
   return o;
 }
 /* resultado final do torneio (só quando todas as fases terminaram) */
@@ -875,13 +891,21 @@ function viewTournament() {
 }
 const allDone = (t) => t.phases.length > 0 && t.phases.every((p) => phaseComplete(p));
 
-function rankList(title, rows, key, asc) {
+function rankList(title, rows, key, asc, skip0) {
+  if (skip0) { rows = rows.filter((r) => r[key] > 0); if (!rows.length) return ''; }
   const arr = rows.slice().sort((a, b) => (asc ? a[key] - b[key] : b[key] - a[key]) || pname(a.id).localeCompare(pname(b.id), 'pt-BR')).slice(0, 10);
   return `<div class="card rank"><h3 style="color:var(--accent);text-align:center">${title}</h3>${arr.map((r, i) => `<div class="row"><span class="n">${i + 1}</span>${badge(P(r.id), 30)}<div class="grow nm">${esc(pname(r.id))}</div><b>${r[key]}</b></div>`).join('')}</div>`;
 }
 function statsBlock(phs) {
   const rows = playerAgg(phs);
   if (!rows.length) return '<div class="empty"><div class="big">📊</div><p>As estatísticas aparecem depois que houver partidas com resultado.</p></div>';
+  const t0 = S.tournaments.find((x) => x.phases.includes(phs[0]));
+  if (t0 && tRules(t0).type === 'time') {
+    const ev = {}; const g = (id) => (ev[id] = ev[id] || { id, gols: 0, ast: 0, am: 0, vm: 0 });
+    forEvents(phs, (e, who) => { if (e.k === 'y') g(who).am++; else if (e.k === 'r') g(who).vm++; else { g(who).gols++; if (e.a) g(e.a).ast++; } });
+    const er = Object.values(ev);
+    return `<div class="grid2">${rankList('Vitórias', rows, 'v')}${rankList('Gols marcados', rows, 'pf')}${rankList('Gols sofridos', rows, 'pa', true)}${rankList('⚽ Artilharia (contador)', er, 'gols', false, true)}${rankList('🅰️ Assistências', er, 'ast', false, true)}${rankList('🟨 Cartões amarelos', er, 'am', false, true)}${rankList('🟥 Cartões vermelhos', er, 'vm', false, true)}</div>`;
+  }
   return `<div class="grid2">${rankList('Sets ganhados', rows, 'sw')}${rankList('Sets perdidos', rows, 'sl', true)}${rankList('Vitórias', rows, 'v')}${rankList('Pontos marcados', rows, 'pf')}</div>`;
 }
 
@@ -1075,10 +1099,16 @@ function viewPlayer() {
       <div class="field"><label>Nível (0 a 100) — usado no sorteio por nível. Vazio = 50.</label><div style="display:flex;gap:8px;align-items:end"><input class="inp" data-chg="plvl" type="number" min="0" max="100" inputmode="numeric" value="${p.lvl ?? ''}"><button class="btn" data-act="autoLvl">Pelo aproveitamento</button></div><div class="muted small" style="margin-top:6px">Opcional: com 10+ partidas usa vitórias ÷ jogos (empate vale ½); antes disso, 50.</div></div></div>
       <div class="card">${badgeEditor(p)}</div>`;
   } else {
-    const g = genStats(p.id);
-    body = `<div class="card" style="text-align:center"><b>Estatísticas gerais</b><div class="muted small">Soma de todos os torneios que contam nas estatísticas</div><div style="display:flex;gap:18px;justify-content:center;margin-top:10px;flex-wrap:wrap"><div><b style="font-size:22px">${g.torneios}</b><div class="muted small">torneios</div></div><div><b style="font-size:22px">${g.j}</b><div class="muted small">partidas</div></div><div><b style="font-size:22px">${g.sw}–${g.sl}</b><div class="muted small">sets</div></div><div><b style="font-size:22px">${g.pf}–${g.pa}</b><div class="muted small">pontos</div></div></div></div>
-      ${titlesCard(p.id)}${g.white ? `<div class="card" style="text-align:center">⚪ Derrubou a bola branca: <b style="font-size:20px">${g.white}</b> vez${g.white > 1 ? 'es' : ''}</div>` : ''}
-      <div class="donuts">${donut('Total', g.t)}${donut('Partidas em casa', g.h)}${donut('Partidas fora', g.a)}</div><div class="note">Em casa = jogador listado primeiro na partida.</div>`;
+    const sports = playerSports(p.id), sp = sports.includes(ui.psp) ? ui.psp : null;
+    if (!sp) {
+      body = `${titlesCard(p.id)}<div class="card"><b>Estatísticas por esporte</b><div class="muted small">Toque num esporte para ver os detalhes. Só aparecem os que o jogador já praticou.</div></div>` + (sports.length ? sports.map((n) => { const g = genStats(p.id, n); return `<button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:12px" data-act="paSport" data-k="${esc(n)}"><span style="font-size:30px">${sportIcon(n)}</span><span class="grow"><b>${esc(n)}</b><div class="muted small">${g.j} partida${g.j === 1 ? '' : 's'} · ${g.t.v}V ${g.t.e}E ${g.t.d}D</div></span><span class="muted">›</span></button>`; }).join('') : '<div class="empty"><div class="big">📊</div><p>Nenhuma partida registrada ainda.</p></div>');
+    } else {
+      const g = genStats(p.id, sp), tm = rulesOf(sp).type === 'time', big = (v, l) => `<div><b style="font-size:22px">${v}</b><div class="muted small">${l}</div></div>`;
+      body = `<button class="btn ghost" data-act="paSport" data-k="">← Esportes</button><div class="card" style="text-align:center"><b>${sportIcon(sp)} ${esc(sp)}</b><div style="display:flex;gap:18px;justify-content:center;margin-top:10px;flex-wrap:wrap">${big(g.torneios, 'torneios')}${big(g.j, 'partidas')}${tm ? big(g.pf + '–' + g.pa, 'gols pró–contra') : big(g.sw + '–' + g.sl, 'sets') + big(g.pf + '–' + g.pa, 'pontos')}</div></div>`
+        + (tm ? `<div class="card" style="text-align:center"><b>Lances do contador</b><div style="display:flex;gap:18px;justify-content:center;margin-top:10px;flex-wrap:wrap">${big('⚽ ' + g.gols, 'gols')}${big('🅰️ ' + g.ast, 'assistências')}${big('🟨 ' + g.am, 'amarelos')}${big('🟥 ' + g.vm, 'vermelhos')}</div><div class="muted small" style="margin-top:6px">Contam só as partidas lançadas pelo contador.</div></div>` : '')
+        + (g.white || rulesOf(sp).white ? `<div class="card" style="text-align:center">⚪ Derrubou a bola branca: <b style="font-size:20px">${g.white}</b> vez${g.white === 1 ? '' : 'es'}</div>` : '')
+        + `<div class="donuts">${donut('Total', g.t)}${donut('Partidas em casa', g.h)}${donut('Partidas fora', g.a)}</div><div class="note">Em casa = jogador listado primeiro na partida.</div>`;
+    }
   }
   return topBar({ title: p.name, sub: 'Jogador', back: true }) + tb + `<main class="wrap">${body}</main>`;
 }
@@ -1086,7 +1116,7 @@ function viewPlayer() {
 /* ----- Render ----- */
 let lastKey = '';
 function render() {
-  const key = ui.view + ui.tid + ui.phid + ui.pid + ui.tab + ui.ttab + ui.ptab + ui.patab;
+  const key = ui.view + ui.tid + ui.phid + ui.pid + ui.tab + ui.ttab + ui.ptab + ui.patab + ui.psp;
   const y = scrollY;
   const html = ui.view === 'tournament' ? viewTournament() : ui.view === 'phase' ? viewPhase() : ui.view === 'player' ? viewPlayer() : viewHome();
   $('#app').innerHTML = html;
@@ -1242,7 +1272,7 @@ const A = {
     openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="stgOpen">⚙️ Configurações de esportes</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v1.7</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v1.8</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     flush();
@@ -1427,7 +1457,8 @@ const A = {
     openModal(() => `${xbtn}<h2>NOVO JOGADOR</h2><div class="field"><label>Nome</label><input class="inp" id="npName" maxlength="40" autofocus></div><div class="acts"><button class="btn primary" data-act="npOk">Criar</button></div>`);
   },
   npOk() { const n = ($('#npName').value || '').trim(); if (!n) return toast('Digite um nome.'); const p = mkPlayer(n); S.players.push(p); save(); closeAll(); render(); },
-  openP(d) { setUi({ view: 'player', pid: d.id, patab: 'dados' }, true); },
+  openP(d) { setUi({ view: 'player', pid: d.id, patab: 'dados', psp: null }, true); },
+  paSport(d) { setUi({ psp: d.k || null }, false); },
   delP(d) {
     const p = P(d.id), used = S.tournaments.some((t) => t.phases.some((ph) => ph.playerIds.includes(d.id)));
     confirmBox(used ? `<b>${esc(p.name)}</b> participa de torneios. Excluir mesmo assim? As partidas dele continuam, mas o nome aparecerá como “?”.` : `Excluir <b>${esc(p.name)}</b>?`, 'Excluir', () => { S.players = S.players.filter((x) => x.id !== d.id); save(); render(); });
@@ -1468,7 +1499,7 @@ const C = {
 
 
 /* ============================================================
-   v1.7 — REGRAS, CONFIGURAÇÕES E CONTADOR AO VIVO
+   v1.8 — REGRAS, CONFIGURAÇÕES E CONTADOR AO VIVO
    ============================================================ */
 const NUMF = { pts: [1, 99, 1], tb: [0, 50, 1], best: [1, 9, 2], periods: [1, 4, 1], dur: [1, 90, 1] };
 const NUML = { pts: 'Pontos para vencer o set', tb: 'Pontos do set decisivo (0 = igual)', best: 'Melhor de (sets)', periods: 'Períodos (tempos)', dur: 'Minutos por período' };
@@ -1504,18 +1535,30 @@ function replayPts(seq, r) {
   const done = w[0] >= need || w[1] >= need;
   return { sets, cur: done ? null : cur, w, done, ev, need, tgt: r.tb && r.best > 1 && w[0] === need - 1 && w[1] === need - 1 ? r.tb : r.pts };
 }
-function leadSvg(ev) {
+function pointsChart(ev, na, nb) {
   if (!ev.length) return '';
+  const n = ev.length, st = Math.max(14, Math.min(28, Math.floor(560 / n))), x0 = 58, W = Math.max(340, x0 + n * st + 16), H = 124, mid = 62, top = 14, bot = H - 14;
   let l = 0; const ys = [0]; ev.forEach((e) => { l += e ? -1 : 1; ys.push(l); });
-  const M = Math.max(1, ...ys.map(Math.abs)), W = 300, H = 56, n = ys.length - 1 || 1;
-  const pts = ys.map((y, i) => `${(i / n * W).toFixed(1)},${(H / 2 - y / M * (H / 2 - 4)).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#777" stroke-dasharray="4 4"/><polyline points="${pts}" fill="none" stroke="#ffb300" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+  const M = Math.max(3, ...ys.map(Math.abs)), k = 34 / M, X = (i) => x0 + i * st - st / 2, Y = (v) => mid - v * k;
+  let g = `<line x1="${x0 - 8}" y1="${mid}" x2="${W - 6}" y2="${mid}" stroke="#888" stroke-dasharray="5 5"/>`;
+  const seg = (xa, ya, xb, yb, v) => `<line x1="${xa.toFixed(1)}" y1="${ya.toFixed(1)}" x2="${xb.toFixed(1)}" y2="${yb.toFixed(1)}" stroke="${LC[v > 0 ? 0 : 1]}" stroke-width="3.2" stroke-linecap="round"/>`;
+  ev.forEach((e, i0) => { const i = i0 + 1, y = e ? bot : top; g += `<line x1="${X(i)}" y1="${y}" x2="${X(i)}" y2="${Y(ys[i])}" stroke="${LC[e]}" stroke-opacity=".22"/>`; });
+  for (let i = 1; i <= n; i++) {
+    const a = ys[i - 1], b = ys[i], xa = i === 1 ? x0 - 8 : X(i - 1), xb = X(i);
+    if (a * b < 0) { const t = a / (a - b), xm = xa + (xb - xa) * t; g += seg(xa, Y(a), xm, mid, a) + seg(xm, mid, xb, Y(b), b); }
+    else g += seg(xa, Y(a), xb, Y(b), a !== 0 ? a : b);
+  }
+  ev.forEach((e, i0) => { g += `<circle cx="${X(i0 + 1)}" cy="${e ? bot : top}" r="5.5" fill="${LC[e]}"/>`; });
+  const lab = (t, y, c) => `<text x="2" y="${y}" fill="${c}" font-size="13" font-weight="700">${esc(String(t).slice(0, 8))}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:150px;display:block">${lab(na, top + 5, LC[0])}${lab(nb, bot + 5, LC[1])}${g}</svg>`;
 }
 const dotsHtml = (ev, cls = 'dots') => `<div class="${cls}">${ev.map((e) => `<i style="background:${LC[e]}"></i>`).join('')}</div>`;
+const isGoal = (e) => e.k !== 'y' && e.k !== 'r';
+const evLine = (e, who) => (e.k === 'y' ? `🟨 Cartão amarelo para ${who} aos <b>${e.m}'</b>` : e.k === 'r' ? `🟥 Cartão vermelho para ${who} aos <b>${e.m}'</b>` : `⚽ Gol de ${who} aos <b>${e.m}'</b>${e.a && P(e.a) ? ` <span class="muted small">(assistência de ${esc(pname(e.a))})</span>` : ''}`);
 function histHtml(h, na, nb) {
   if (!h) return '';
   const nm = (i) => esc(i ? nb : na);
-  if (h.k === 't') return `<div class="hist"><div class="lbl">Linha do tempo</div>${h.goals.length ? h.goals.map((g) => `<div class="hrow">⚽ Gol de ${nm(g.s)} aos <b>${g.m}'</b></div>`).join('') : '<div class="muted small">Sem gols.</div>'}</div>`;
+  if (h.k === 't') return `<div class="hist"><div class="lbl">Linha do tempo</div>${h.goals.length ? h.goals.map((g) => `<div class="hrow">${evLine(g, nm(g.s))}</div>`).join('') : '<div class="muted small">Sem lances.</div>'}</div>`;
   let out = '', best = { n: 0, s: 0 };
   h.ev.forEach((ev, i) => {
     const fin = h.final[i]; if (!fin) return;
@@ -1523,22 +1566,23 @@ function histHtml(h, na, nb) {
     ev.forEach((e) => { run = e === last ? run + 1 : 1; last = e; if (run > best.n) best = { n: run, s: e }; lead += e ? -1 : 1; minL[0] = Math.min(minL[0], lead); minL[1] = Math.min(minL[1], -lead); });
     const wn = fin[0] > fin[1] ? 0 : fin[1] > fin[0] ? 1 : -1;
     const comeback = wn >= 0 && minL[wn] <= -3 ? `<div class="small" style="color:#ffb300">🔥 Virada! ${nm(wn)} chegou a perder por ${-minL[wn]} e venceu.</div>` : '';
-    out += `<div class="hrow"><div class="small"><b>Set ${i + 1}</b> · ${esc(na)} ${fin[0]} × ${fin[1]} ${esc(nb)}</div>${dotsHtml(ev)}${leadSvg(ev)}${comeback}</div>`;
+    out += `<div class="hrow"><div class="small"><b>Set ${i + 1}</b> · ${esc(na)} ${fin[0]} × ${fin[1]} ${esc(nb)}</div>${pointsChart(ev, na, nb)}${comeback}</div>`;
   });
   return `<div class="hist"><div class="lbl">Histórico dos pontos</div>${out}${best.n >= 3 ? `<div class="small">⚡ Maior sequência: <b>${nm(best.s)}</b>, ${best.n} pontos seguidos</div>` : ''}<div class="muted small">● ${esc(na)} (azul) · ● ${esc(nb)} (vermelho)</div></div>`;
 }
 
 /* ---- contador ao vivo ---- */
-let lvTick = null, wakeL = null, lvAsk = null;
+let lvTick = null, wakeL = null, lvAsk = null, lvGoalAsk = null;
 async function wakeOn() { try { if (navigator.wakeLock && !wakeL) { wakeL = await navigator.wakeLock.request('screen'); wakeL.addEventListener('release', () => { wakeL = null; }); } } catch (e) { wakeL = null; } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#live')) wakeOn(); });
+function addEv(k, s, a) { const L = S.live; L.goals.push({ k, s, m: Math.floor(lvElapsed(L) / 60000) + 1, p: L.per, a: a || undefined }); save(); liveRender(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {} }
 function liveCtx() { const [t, ph] = findTP(ui.phid), m = ph.matches.find((x) => x.id === S.live.mid); return { t, ph, m, a: side(ph, m, 'home'), b: side(ph, m, 'away'), r: tRules(t) }; }
 const lvEl = () => $('#live');
 function lvElapsed(L) { return L.base + (L.run ? Date.now() - L.run : 0); }
 const fmtClock = (ms) => { const sec = Math.floor(ms / 1000); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); };
 function liveOpen() {
   let el = lvEl(); if (!el) { el = document.createElement('div'); el.id = 'live'; el.className = 'live'; document.body.appendChild(el); }
-  lvAsk = null; liveRender(); wakeOn();
+  lvAsk = null; lvGoalAsk = null; liveRender(); wakeOn();
   clearInterval(lvTick); lvTick = setInterval(() => { const L = S.live, c = $('#lvClock'); if (L && c) c.textContent = fmtClock(lvElapsed(L)); }, 500);
 }
 function liveClose() { clearInterval(lvTick); const el = lvEl(); if (el) el.remove(); try { if (wakeL) wakeL.release(); } catch (e) {} wakeL = null; save(); }
@@ -1547,22 +1591,24 @@ function liveRender() {
   const L = S.live, { a, b, r } = liveCtx(), ids = [a, b], order = L.swap ? [1, 0] : [0, 1], isT = r.type === 'time';
   let sc, mid, done = false, rp = null, foot = '', clock = '';
   if (isT) {
-    const ga = L.goals.filter((g) => !g.s).length; sc = [ga, L.goals.length - ga];
+    const gl = L.goals.filter(isGoal), ga = gl.filter((g) => !g.s).length; sc = [ga, gl.length - ga];
     const perLbl = r.periods === 2 ? ['1º tempo', '2º tempo'][L.per] : r.periods === 1 ? 'Jogo' : `Período ${L.per + 1} de ${r.periods}`;
     mid = `<b>${perLbl}</b><div class="muted small">${r.periods} × ${r.dur} min</div>`;
     clock = `<div class="lv-clock" id="lvClock">${fmtClock(lvElapsed(L))}</div><div class="lv-bar"><button class="btn" data-act="lvClk">${L.run ? '⏸ Pausar' : '▶ Iniciar'}</button><button class="btn" data-act="lvPer" ${L.per >= r.periods - 1 ? 'disabled' : ''}>⏭ Próximo período</button></div>`;
-    foot = `<div style="max-height:22vh;overflow:auto">${[...L.goals].reverse().map((g) => `<div class="hrow">⚽ Gol de ${esc(pname(ids[g.s]))} aos <b>${g.m}'</b></div>`).join('') || '<div class="muted small" style="text-align:center">Toque no escudo de quem marcou o gol.</div>'}</div>`;
+    foot = `<div style="max-height:17vh;overflow:auto;flex:none">${[...L.goals].reverse().map((g) => `<div class="hrow">${evLine(g, esc(pname(ids[g.s])))}</div>`).join('') || '<div class="muted small" style="text-align:center">Toque no escudo de quem marcou o gol.</div>'}</div>`;
   } else {
     rp = replayPts(L.seq, r); done = rp.done;
     sc = done ? rp.sets[rp.sets.length - 1] : rp.cur;
     const prev = rp.sets.map((x) => `${x[0]}–${x[1]}`).join(' · ');
     mid = `<b>${done ? 'Fim de jogo' : r.best > 1 ? `Set ${rp.sets.length + 1}${rp.tgt !== r.pts ? ' (decisivo)' : ''}` : 'Jogo'}</b><div class="small">${r.best > 1 ? `Sets ${rp.w[0]} × ${rp.w[1]} · melhor de ${r.best}` : `Até ${r.pts}${r.win2 ? ' (2 de dif.)' : ''}`}</div>${prev && r.best > 1 ? `<div class="muted small">${prev}</div>` : ''}`;
     const evs = done ? rp.ev.filter((e) => e.length).slice(-1)[0] || [] : rp.ev[rp.ev.length - 1];
-    foot = (done ? `<div class="lv-banner">🏆 ${esc(pname(ids[rp.w[0] > rp.w[1] ? 0 : 1]))} venceu${r.best > 1 ? ` por ${Math.max(...rp.w)} × ${Math.min(...rp.w)}` : ''}</div>` : '') + dotsHtml(evs, 'lv-dots') + leadSvg(evs);
+    foot = (done ? `<div class="lv-banner">🏆 ${esc(pname(ids[rp.w[0] > rp.w[1] ? 0 : 1]))} venceu${r.best > 1 ? ` por ${Math.max(...rp.w)} × ${Math.min(...rp.w)}` : ''}</div>` : '') + `<div style="max-height:26vh">${pointsChart(evs, pname(ids[0]), pname(ids[1]))}</div>`;
   }
-  const pan = (i) => `<div class="lv-pan ${done ? 'off' : ''}" style="--c:${LC[i]}" ${done ? '' : `data-act="${isT ? 'lvGoal' : 'lvPt'}" data-s="${i}"`}>${badge(P(ids[i]), 110)}<div class="lv-nm">${esc(pname(ids[i]))}</div><div class="lv-sc">${sc[i]}</div>${r.white && !done ? `<button class="btn" data-act="lvWhite" data-s="${i}">⚪ Derrubou a branca</button>` : ''}</div>`;
+  const pan = (i) => `<div class="lv-pan ${done ? 'off' : ''}" style="--c:${LC[i]}" ${done ? '' : `data-act="${isT ? 'lvGoal' : 'lvPt'}" data-s="${i}"`}>${badge(P(ids[i]), isT ? 64 : 110)}<div class="lv-nm">${esc(pname(ids[i]))}</div><div class="lv-sc ${isT ? 'sm' : ''}">${sc[i]}</div>${r.white && !done ? `<button class="btn" data-act="lvWhite" data-s="${i}">⚪ Derrubou a branca</button>` : ''}${isT ? `<div class="lv-bar"><button class="btn" data-act="lvCard" data-s="${i}" data-c="y">🟨 Amarelo</button><button class="btn" data-act="lvCard" data-s="${i}" data-c="r">🟥 Vermelho</button></div>` : ''}</div>`;
   const ask = lvAsk !== null ? `<div class="ov" style="z-index:200"><div class="dlg"><h2>⚪ BOLA BRANCA</h2><p style="text-align:center"><b>${esc(pname(ids[lvAsk]))}</b> derrubou a bola branca? A partida termina 1 × 0 para ${esc(pname(ids[1 - lvAsk]))} e não conta no saldo.</p><div class="acts"><button class="btn" data-act="lvWhiteNo">Cancelar</button><button class="btn danger" data-act="lvWhiteOk">Confirmar</button></div></div></div>` : '';
-  el.innerHTML = `<div class="lv-top"><button class="btn" data-act="lvExit">✕ Sair</button><div class="lv-mid">${mid}</div><button class="btn" data-act="lvUndo">↶ Desfazer</button><button class="btn" data-act="lvSwap">⇄ Lados</button></div>${clock}<div class="lv-main">${pan(order[0])}${pan(order[1])}</div>${foot}<div class="lv-bar"><button class="btn primary" data-act="lvFinish">✔ Finalizar e salvar</button></div>${ask}`;
+  const cand = isT && lvGoalAsk !== null ? S.players.filter((x) => !ids.includes(x.id)).sort((x, y) => x.name.localeCompare(y.name, 'pt-BR')) : [];
+  const askG = isT && lvGoalAsk !== null ? `<div class="ov" style="z-index:200"><div class="dlg wide"><h2>⚽ GOL DE ${esc(pname(ids[lvGoalAsk])).toUpperCase()}</h2><p class="muted small" style="text-align:center">Quem deu a assistência? (opcional)</p><div class="acts"><button class="btn primary" data-act="lvGoalOk" data-a="">Sem assistência</button><button class="btn" data-act="lvGoalNo">Cancelar</button></div><div class="chips" style="justify-content:center;max-height:40vh;overflow:auto;margin-top:10px">${cand.map((x) => `<button class="chip" style="border:0;color:var(--text);padding:8px 12px" data-act="lvGoalOk" data-a="${x.id}">${esc(x.name)}</button>`).join('')}</div></div></div>` : '';
+  el.innerHTML = `<div class="lv-top"><button class="btn" data-act="lvExit">✕ Sair</button><div class="lv-mid">${mid}</div><button class="btn" data-act="lvUndo">↶ Desfazer</button><button class="btn" data-act="lvSwap">⇄ Lados</button></div>${clock}<div class="lv-main">${pan(order[0])}${pan(order[1])}</div>${foot}<div class="lv-bar"><button class="btn primary" data-act="lvFinish">✔ Finalizar e salvar</button></div>${ask}${askG}`;
 }
 Object.assign(A, {
   stgOpen() {
@@ -1607,7 +1653,12 @@ Object.assign(A, {
     if (rp.done) toast('Fim de jogo!'); else if (rp.sets.length > n0) toast(`Set encerrado: ${rp.sets[rp.sets.length - 1].join(' × ')}`);
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
   },
-  lvGoal(d) { const L = S.live; L.goals.push({ s: +d.s, m: Math.floor(lvElapsed(L) / 60000) + 1, p: L.per }); save(); liveRender(); if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {} },
+  lvGoal(d) {
+    const c = liveCtx(); if (S.players.some((x) => x.id !== c.a && x.id !== c.b)) { lvGoalAsk = +d.s; liveRender(); } else addEv('g', +d.s, null);
+  },
+  lvGoalOk(d) { const s = lvGoalAsk; lvGoalAsk = null; addEv('g', s, d.a || null); },
+  lvGoalNo() { lvGoalAsk = null; liveRender(); },
+  lvCard(d) { addEv(d.c, +d.s, null); toast(d.c === 'y' ? '🟨 Cartão amarelo registrado' : '🟥 Cartão vermelho registrado'); },
   lvClk() { const L = S.live; if (L.run) { L.base += Date.now() - L.run; L.run = 0; } else L.run = Date.now(); save(); liveRender(); },
   lvPer() { const L = S.live, { r } = liveCtx(); if (L.per >= r.periods - 1) return; L.base = Math.max(lvElapsed(L), (L.per + 1) * r.dur * 60000); L.run = 0; L.per++; save(); liveRender(); },
   lvWhite(d) { lvAsk = +d.s; liveRender(); },
@@ -1621,7 +1672,7 @@ Object.assign(A, {
     const L = S.live; if (!L) return; const c = liveCtx(); let sets, hist;
     if (c.r.type === 'time') {
       if (L.run) { L.base += Date.now() - L.run; L.run = 0; }
-      const ga = L.goals.filter((g) => !g.s).length; sets = [[ga, L.goals.length - ga]]; hist = { k: 't', goals: L.goals.slice(), final: sets };
+      const gl = L.goals.filter(isGoal), ga = gl.filter((g) => !g.s).length; sets = [[ga, gl.length - ga]]; hist = { k: 't', goals: L.goals.slice(), final: sets };
     } else {
       const rp = replayPts(L.seq, c.r); sets = rp.sets.map((x) => [...x]);
       if (!rp.done && rp.cur && (rp.cur[0] || rp.cur[1])) sets.push([...rp.cur]);
