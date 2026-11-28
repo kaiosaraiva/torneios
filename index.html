@@ -197,6 +197,7 @@ select.inp{background:var(--card);padding:10px 8px}
 .rank .n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#111;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
 svg text{fill:var(--muted);font-size:11px}
 @media(max-width:999px){.split{display:block}}
+@media(min-width:1000px){.split>div{max-height:calc(100dvh - var(--hdr,150px));overflow-y:auto;overscroll-behavior:contain;padding-right:6px}.wrap.dual{padding-bottom:8px}}
 </style>
 </head>
 <body>
@@ -353,6 +354,8 @@ const TROPHIES = [
   ['louros', 'Louros', `<path d="M50 78C26 74 14 56 14 34M50 78C74 74 86 56 86 34" stroke="${G2}" stroke-width="3" fill="none"/>${[[18, 62, -50], [14, 50, -35], [14, 38, -20], [18, 27, -5], [26, 18, 10], [82, 62, 50], [86, 50, 35], [86, 38, 20], [82, 27, 5], [74, 18, -10]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="9" fill="${G1}" transform="rotate(${r} ${x} ${y})"/>`).join('')}<polygon points="${starPts(50, 44, 20, 8.5)}" fill="${G1}" stroke="${G2}" stroke-width="2.5" stroke-linejoin="round"/><rect x="30" y="84" width="40" height="9" rx="2" fill="${DK}"/>`],
   ['diamante', 'Diamante', `<path d="M26 22h48l18 20L50 84 8 42z" fill="#4fc3f7" stroke="#0277bd" stroke-width="3" stroke-linejoin="round"/><path d="M8 42h84M36 22l-6 20 20 42 20-42-6-20M26 22l10 0M74 22l-10 0" stroke="#e1f5fe" stroke-width="2" fill="none"/><rect x="30" y="88" width="40" height="7" rx="2" fill="${DK}"/>`],
 ];
+const starN = (n, R, r, rot = 0) => Array.from({ length: n * 2 }, (_, i) => { const a = (-90 + rot) * Math.PI / 180 + i * Math.PI / n, q = i % 2 ? r : R; return (50 + q * Math.cos(a)).toFixed(1) + ',' + (50 + q * Math.sin(a)).toFixed(1); }).join(' ');
+const ngon = (n, R, rot = 0) => Array.from({ length: n }, (_, i) => { const a = (-90 + rot + i * 360 / n) * Math.PI / 180; return (50 + R * Math.cos(a)).toFixed(1) + ',' + (50 + R * Math.sin(a)).toFixed(1); }).join(' ');
 const SYMS = (() => {
   const arm = (r) => `<polygon points="50,50 38,36 24,4 50,22 76,4 62,36" transform="rotate(${r} 50 50)"/>`;
   return [
@@ -380,6 +383,36 @@ const SYMS = (() => {
     ['triangulo', 'Triângulo', '<polygon points="50,6 94,90 6,90"/>'],
     ['xis', 'X', '<polygon points="0,16 16,0 100,84 84,100"/><polygon points="84,0 100,16 16,100 0,84"/>'],
     ['bola', 'Círculo', '<circle cx="50" cy="50" r="42"/>'],
+    ['estrela6p', 'Estrela pontuda', `<polygon points="${starN(6, 47, 22)}"/>`],
+    ['estrela8', 'Estrela de 8', `<polygon points="${starN(8, 47, 25)}"/>`],
+    ['sol12', 'Sol dentado', `<polygon points="${starN(12, 47, 37)}"/>`],
+    ['hexagono', 'Hexágono', `<polygon points="${ngon(6, 47)}"/>`],
+    ['pentagono', 'Pentágono', `<polygon points="${ngon(5, 48)}"/>`],
+    ['octogono', 'Octógono', `<polygon points="${ngon(8, 48, 22.5)}"/>`],
+    ['flor', 'Flor', [0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${(50 + 27 * Math.cos(i * Math.PI / 3)).toFixed(1)}" cy="${(50 + 27 * Math.sin(i * Math.PI / 3)).toFixed(1)}" r="19"/>`).join('') + '<circle cx="50" cy="50" r="17"/>'],
+    ['alvo', 'Alvo', '<path fill-rule="evenodd" d="M6 50a44 44 0 1 0 88 0a44 44 0 1 0 -88 0ZM14 50a36 36 0 1 0 72 0a36 36 0 1 0 -72 0ZM24 50a26 26 0 1 0 52 0a26 26 0 1 0 -52 0ZM32 50a18 18 0 1 0 36 0a18 18 0 1 0 -36 0ZM42 50a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/>'],
+    ['dado', 'Dado', '<path fill-rule="evenodd" d="M22 8h56a14 14 0 0 1 14 14v56a14 14 0 0 1 -14 14h-56a14 14 0 0 1 -14 -14v-56a14 14 0 0 1 14 -14ZM22 30a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM62 30a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM42 50a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM22 70a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM62 70a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/>'],
+    ['espadas', 'Espadas', '<path d="M50 4C50 4 8 36 8 60C8 76 22 82 34 76C38 74 42 70 44 66C44 78 40 88 32 96H68C60 88 56 78 56 66C58 70 62 74 66 76C78 82 92 76 92 60C92 36 50 4 50 4Z"/>'],
+    ['ampulheta', 'Ampulheta', '<rect x="14" y="4" width="72" height="9" rx="2"/><rect x="14" y="87" width="72" height="9" rx="2"/><path d="M20 15H80C80 40 58 46 58 50C58 54 80 60 80 85H20C20 60 42 54 42 50C42 46 20 40 20 15Z"/>'],
+    ['bandeira', 'Bandeira', '<rect x="12" y="4" width="9" height="92" rx="2"/><path d="M21 10H90L72 32L90 54H21Z"/>'],
+    ['tridente', 'Tridente', '<path d="M10 6h11v26c0 6 9 10 24 10v10c-22 0-35-8-35-20Z"/><path d="M90 6H79v26c0 6-9 10-24 10v10c22 0 35-8 35-20Z"/><polygon points="50,2 60,26 40,26"/><rect x="45" y="24" width="10" height="72" rx="2"/>'],
+    ['pegada', 'Pegada', '<ellipse cx="50" cy="68" rx="24" ry="20"/><circle cx="22" cy="42" r="10"/><circle cx="41" cy="24" r="10"/><circle cx="59" cy="24" r="10"/><circle cx="78" cy="42" r="10"/>'],
+    ['nuvem', 'Nuvem', '<circle cx="32" cy="58" r="20"/><circle cx="56" cy="46" r="26"/><circle cx="78" cy="62" r="16"/><rect x="14" y="58" width="80" height="22" rx="11"/>'],
+    ['onda', 'Onda', '<path d="M2 58C20 30 34 30 50 58C66 86 80 86 98 58V96H2Z"/>'],
+    ['montanha', 'Montanha', '<polygon points="2,92 36,26 54,58 68,38 98,92"/>'],
+    ['raquete', 'Raquete', '<circle cx="42" cy="40" r="34"/><rect x="72" y="61" width="14" height="38" rx="5" transform="rotate(-45 78 80)"/>'],
+    ['taco', 'Taco', '<polygon points="4,96 8,82 84,2 98,16 18,92"/>'],
+    ['bola8', 'Bola de sinuca', '<path fill-rule="evenodd" d="M6 50a44 44 0 1 0 88 0a44 44 0 1 0 -88 0ZM28 50a22 22 0 1 0 44 0a22 22 0 1 0 -44 0ZM40 50a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z"/>'],
+    ['bolafut', 'Bola de futebol', `<path fill-rule="evenodd" d="M6 50a44 44 0 1 0 88 0a44 44 0 1 0 -88 0ZM12 50a38 38 0 1 0 76 0a38 38 0 1 0 -76 0Z"/><polygon points="${ngon(5, 15)}" transform="translate(0 0)"/>` + [0, 1, 2, 3, 4].map((i) => `<rect x="47.5" y="14" width="5" height="22" transform="rotate(${i * 72} 50 50)"/>`).join('')],
+    ['caveira', 'Caveira', '<path fill-rule="evenodd" d="M50 6C28 6 14 22 14 42C14 54 20 62 30 68V92H70V68C80 62 86 54 86 42C86 22 72 6 50 6ZM27 44a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM55 44a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM50 56L44 68H56ZM40 78h5v14h-5ZM55 78h5v14h-5Z"/>'],
+    ['olho', 'Olho', '<path fill-rule="evenodd" d="M2 50C20 20 80 20 98 50C80 80 20 80 2 50ZM32 50a18 18 0 1 0 36 0a18 18 0 1 0 -36 0ZM42 50a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/>'],
+    ['foguete', 'Foguete', '<path d="M50 2C66 18 70 40 66 62H34C30 40 34 18 50 2Z"/><polygon points="34,48 18,74 34,70"/><polygon points="66,48 82,74 66,70"/><polygon points="40,66 50,98 60,66"/>'],
+    ['ancora', 'Âncora', '<path fill-rule="evenodd" d="M39 14a11 11 0 1 0 22 0a11 11 0 1 0 -22 0ZM45 14a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"/><rect x="46" y="24" width="8" height="58"/><rect x="30" y="32" width="40" height="8" rx="2"/><path d="M8 56C10 80 28 96 50 96C72 96 90 80 92 56L76 64C72 78 62 84 50 84C38 84 28 78 24 64Z"/>'],
+    ['chave', 'Chave', '<g transform="rotate(-45 50 50)"><path fill-rule="evenodd" d="M4 50a18 18 0 1 0 36 0a18 18 0 1 0 -36 0ZM14 50a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/><rect x="38" y="44" width="58" height="12"/><rect x="76" y="56" width="8" height="14"/><rect x="88" y="56" width="8" height="10"/></g>'],
+    ['gema', 'Gema', '<polygon points="28,10 72,10 96,38 50,94 4,38"/>'],
+    ['copa', 'Copa', '<path d="M26 6H74V36C74 52 64 62 54 64V80H70V92H30V80H46V64C36 62 26 52 26 36Z"/><path d="M26 14H8C8 34 16 42 28 44V36C22 34 18 28 18 22H26Z"/><path d="M74 14H92C92 34 84 42 72 44V36C78 34 82 28 82 22H74Z"/>'],
+    ['apito', 'Apito', '<path fill-rule="evenodd" d="M8 62a28 28 0 1 0 56 0a28 28 0 1 0 -56 0ZM29 62a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z"/><polygon points="50,36 96,36 96,52 62,56"/><rect x="30" y="12" width="12" height="22" rx="3"/>'],
+    ['cartao', 'Cartão', '<rect x="22" y="6" width="56" height="88" rx="9"/>'],
   ];
 })();
 const symSvg = (k, size, color) => { const y = SYMS.find((x) => x[0] === k); return y ? `<svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="${color}">${y[2]}</svg>` : ''; };
@@ -417,7 +450,7 @@ function setUi(patch, push) {
   render();
 }
 addEventListener('popstate', (e) => { modals = []; paintModals(); if (e.state) ui = { ...ui, ...e.state }; render(); });
-addEventListener('resize', () => { const w = innerWidth >= 1000; if (w !== wide) { wide = w; render(); } });
+addEventListener('resize', () => { setHdr(); const w = innerWidth >= 1000; if (w !== wide) { wide = w; render(); } });
 
 const T = () => S.tournaments.find((t) => t.id === ui.tid);
 const PHs = () => { const t = T(); return t ? t.phases.find((p) => p.id === ui.phid) : null; };
@@ -928,7 +961,7 @@ function viewPhase() {
   else if (ui.ptab === 'stats') body = statsBlock([ph]);
   else body = viewChart(ph);
   const fab = ui.ptab === 'jogadores' ? '<button class="fab" data-act="addPlayers" aria-label="Adicionar jogadores">+</button>' : '';
-  return topBar({ title: ph.name, sub: t.name, back: true, menu: 'phMenu' }) + tb + `<main class="wrap">${body}</main>` + fab;
+  return topBar({ title: ph.name, sub: t.name, back: true, menu: 'phMenu' }) + tb + `<main class="wrap ${dual ? 'dual' : ''}">${body}</main>` + fab;
 }
 function viewPhDetails(t, ph) {
   const c = ph.cfg, lock = ph.matches.length > 0, def = c.w === 3 && c.d === 1 && c.l === 0;
@@ -1115,13 +1148,14 @@ function viewPlayer() {
 
 /* ----- Render ----- */
 let lastKey = '';
+function setHdr() { const hb = document.querySelector('.topbar'), tb = document.querySelector('.tabs'); if (hb && tb) document.documentElement.style.setProperty('--hdr', (hb.offsetHeight + tb.offsetHeight + 24) + 'px'); }
 function render() {
   const key = ui.view + ui.tid + ui.phid + ui.pid + ui.tab + ui.ttab + ui.ptab + ui.patab + ui.psp;
-  const y = scrollY;
+  const y = scrollY, cs = [...document.querySelectorAll('.split>div')].map((d) => d.scrollTop);
   const html = ui.view === 'tournament' ? viewTournament() : ui.view === 'phase' ? viewPhase() : ui.view === 'player' ? viewPlayer() : viewHome();
   $('#app').innerHTML = html;
-  if (key === lastKey) scrollTo(0, y); else scrollTo(0, 0);
-  lastKey = key;
+  if (key === lastKey) { scrollTo(0, y); document.querySelectorAll('.split>div').forEach((d, i) => { d.scrollTop = cs[i] || 0; }); } else scrollTo(0, 0);
+  lastKey = key; setHdr();
   if (modals.length) paintModals();
 }
 
@@ -1269,10 +1303,10 @@ const A = {
   pTab(d) { setUi({ ptab: d.k }, false); },
   paTab(d) { setUi({ patab: d.k }, false); },
   homeMenu() {
-    openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="stgOpen">⚙️ Configurações de esportes</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
+    openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="stgOpen">⚙️ Esportes: regras e estatísticas</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v1.8</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v1.9</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     flush();
@@ -1499,13 +1533,25 @@ const C = {
 
 
 /* ============================================================
-   v1.8 — REGRAS, CONFIGURAÇÕES E CONTADOR AO VIVO
+   v1.9 — REGRAS, CONFIGURAÇÕES E CONTADOR AO VIVO
    ============================================================ */
 const NUMF = { pts: [1, 99, 1], tb: [0, 50, 1], best: [1, 9, 2], periods: [1, 4, 1], dur: [1, 90, 1] };
 const NUML = { pts: 'Pontos para vencer o set', tb: 'Pontos do set decisivo (0 = igual)', best: 'Melhor de (sets)', periods: 'Períodos (tempos)', dur: 'Minutos por período' };
 const TYPEL = { points: 'Por pontos', time: 'Por tempo', manual: 'Só placar' };
 const LC = ['#42a5f5', '#ef5350'];
 const ensureSettings = () => { S.settings = S.settings || {}; S.settings.sports = S.settings.sports || {}; S.settings.custom = S.settings.custom || []; return S.settings; };
+const RK = {};
+function sportRows(sport) {
+  return S.players.map((p) => { const g = genStats(p.id, sport); return { id: p.id, j: g.j, v: g.t.v, e: g.t.e, d: g.t.d, sw: g.sw, sl: g.sl, pf: g.pf, pa: g.pa, white: g.white, gols: g.gols, ast: g.ast, am: g.am, vm: g.vm, ap: g.j >= 5 ? Math.round((g.t.v + g.t.e / 2) / g.j * 100) : -1 }; }).filter((r) => r.j > 0 || r.ast > 0);
+}
+const sportsWithData = () => { const out = []; S.tournaments.forEach((t) => { if (t.count !== false && !out.includes(t.sport) && sportRows(t.sport).length) out.push(t.sport); }); return out; };
+function rankCard(id, title, rows, key, fmt) {
+  const arr = rows.filter((r) => r[key] > 0).sort((a, b) => b[key] - a[key] || pname(a.id).localeCompare(pname(b.id), 'pt-BR'));
+  if (!arr.length) return '';
+  RK[id] = { title, arr, key, fmt };
+  const line = (r, i) => `<div class="row"><span class="n">${i + 1}</span>${badge(P(r.id), 30)}<div class="grow nm">${esc(pname(r.id))}</div><b>${fmt ? fmt(r) : r[key]}</b></div>`;
+  return `<div class="card rank" ${arr.length > 10 ? `data-act="rkOpen" data-k="${id}" style="cursor:pointer"` : ''}><h3 style="color:var(--accent);text-align:center">${title}</h3>${arr.slice(0, 10).map(line).join('')}${arr.length > 10 ? `<div class="muted small" style="text-align:center;margin-top:6px">Toque para ver todos (${arr.length}) ›</div>` : ''}</div>`;
+}
 function rulesModal(title, get, set, extra = {}) {
   const render = () => {
     const r = get();
@@ -1612,7 +1658,25 @@ function liveRender() {
 }
 Object.assign(A, {
   stgOpen() {
-    openModal(() => `${xbtn}<h2>CONFIGURAÇÕES DE ESPORTES</h2><p class="muted small" style="text-align:center">Valem para torneios novos. Cada torneio guarda a sua cópia (Detalhes → Regras do esporte).</p><div class="menu">${allSports().map(([n, i]) => `<button data-act="stgSport" data-k="${esc(n)}">${i} ${esc(n)} <span class="muted small">· ${esc(rulesSummary(rulesOf(n)))}</span></button>`).join('')}<button data-act="newSport">➕ Novo esporte</button></div>`, { cls: 'wide' });
+    const st = { tab: 'regras' };
+    openModal(() => `${xbtn}<h2>ESPORTES</h2><div class="seg" style="margin-bottom:12px"><button class="${st.tab === 'regras' ? 'on' : ''}" data-act="stgTab" data-k="regras">Regras</button><button class="${st.tab === 'stats' ? 'on' : ''}" data-act="stgTab" data-k="stats">Estatísticas</button></div>`
+      + (st.tab === 'regras'
+        ? `<p class="muted small" style="text-align:center">Valem para torneios novos. Cada torneio guarda a sua cópia (Detalhes → Regras do esporte).</p><div class="menu">${allSports().map(([n, i]) => `<button data-act="stgSport" data-k="${esc(n)}">${i} ${esc(n)} <span class="muted small">· ${esc(rulesSummary(rulesOf(n)))}</span></button>`).join('')}<button data-act="newSport">➕ Novo esporte</button></div>`
+        : sportsWithData().length ? `<p class="muted small" style="text-align:center">Soma de todos os torneios que contam nas estatísticas.</p><div class="menu">${sportsWithData().map((n) => `<button data-act="stgStats" data-k="${esc(n)}">${sportIcon(n)} ${esc(n)} <span class="muted small">· ${sportRows(n).reduce((x, r) => x + r.j, 0) / 2 | 0} partidas</span></button>`).join('')}</div>` : '<div class="empty"><div class="big">📊</div><p>As estatísticas aparecem depois que houver partidas com resultado.</p></div>'), { cls: 'wide', st });
+  },
+  stgTab(d) { topModal().st.tab = d.k; paintModals(); },
+  stgStats(d) {
+    const name = d.k;
+    openModal(() => { const r = rulesOf(name), rows = sportRows(name), t = r.type; Object.keys(RK).forEach((k) => delete RK[k]);
+      const cards = rankCard('v', 'Vitórias', rows, 'v') + rankCard('ap', 'Aproveitamento (mín. 5 partidas)', rows, 'ap', (x) => x.ap + '%') + rankCard('d', 'Derrotas', rows, 'd') + rankCard('j', 'Partidas jogadas', rows, 'j')
+        + (t === 'points' ? (r.best > 1 ? rankCard('sw', 'Sets ganhos', rows, 'sw') : '') + rankCard('pf', r.white ? '🎱 Bolas matadas' : 'Pontos marcados', rows, 'pf') + (r.white ? rankCard('wh', '⚪ Derrubou a bola branca', rows, 'white') : '') : '')
+        + (t === 'time' ? rankCard('pf', '⚽ Gols', rows, 'pf') + rankCard('ast', '🅰️ Assistências', rows, 'ast') + rankCard('am', '🟨 Cartões amarelos', rows, 'am') + rankCard('vm', '🟥 Cartões vermelhos', rows, 'vm') : '')
+        + (t === 'manual' ? rankCard('pf', 'Pontos marcados', rows, 'pf') : '');
+      return `${xbtn}<h2>${sportIcon(name)} ${esc(name).toUpperCase()}</h2>${cards || '<div class="empty"><p>Sem dados ainda.</p></div>'}`; }, { cls: 'wide' });
+  },
+  rkOpen(d) {
+    const k = RK[d.k]; if (!k) return;
+    openModal(() => `${xbtn}<h2>${k.title.toUpperCase()}</h2><div class="card rank">${k.arr.map((r, i) => `<div class="row"><span class="n">${i + 1}</span>${badge(P(r.id), 30)}<div class="grow nm">${esc(pname(r.id))}</div><b>${k.fmt ? k.fmt(r) : r[k.key]}</b></div>`).join('')}</div>`, { cls: 'wide' });
   },
   stgSport(d) {
     const name = d.k, custom = customSports().some((c) => c.n === name);
