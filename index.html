@@ -486,6 +486,8 @@ const allSports = () => SPORTS.concat(customSports().map((c) => [c.n, c.i]));
 const sportIcon = (n) => (allSports().find((x) => x[0] === n) || [0, '🏆'])[1];
 const rulesOf = (name) => { const c = customSports().find((x) => x.n === name); const o = S.settings && S.settings.sports && S.settings.sports[name]; return { ...BASE_RULES, ...(DEF_RULES[name] || (c ? { type: c.type } : {})), ...(o || {}) }; };
 const hoopS = (sp) => sp === 'Basquete';
+const penSp = (sp) => /futebol|futsal|handebol|society/i.test(sp || '');
+const penLbl = (sp) => (/handebol/i.test(sp || '') ? '7 metros' : 'Pênaltis');
 const fxOn = (r) => !!(r.fx && r.type === 'points' && r.best > 1);
 const tiedFx = (rows, ns) => { let a = 0, b = 0, n = 0; rows.slice(0, ns).forEach((x) => { if (x[0] !== '' && x[1] !== '') { n++; if (+x[0] > +x[1]) a++; else if (+x[1] > +x[0]) b++; } }); return n === ns && a === b; };
 const bestLbl = (b) => (b <= 1 ? 'Set único' : `${b - 1} sets + tie-break`);
@@ -691,6 +693,7 @@ const roundLabel = (cnt) => (cnt === 1 ? 'Final' : cnt === 2 ? 'Semifinais' : cn
 function mkMatch(o) { return { id: uid(), sets: [], done: false, date: '', loc: '', group: '', ...o }; }
 const SERIES_ROWS = [['final', 'Final'], ['third', 'Terceiro lugar'], ['semi', 'Semifinais'], ['qf', 'Quartas de final'], ['r16', 'Oitavas de final'], ['r32', 'Dezesseis-avos de final'], ['r64', 'Rodada de 64']];
 const seriesKey = (label) => (SERIES_ROWS.find((r) => r[1] === label) || [null])[0];
+const mRules = (t, ph, m) => { const R = tRules(t), k = ph && ph.type === 'knockout' && m ? seriesKey(m.label) : null, ov = k && ph.cfg.setsBy && ph.cfg.setsBy[k]; return ov && fxOn(R) ? { ...R, best: ov } : R; };
 const seriesN = (ph, label) => clamp((ph.cfg.series || {})[seriesKey(label)] || 1, 1, 10);
 const mkGames = (ph, label) => Array.from({ length: seriesN(ph, label) }, () => ({ sets: [], done: false }));
 function buildBracket(ph) {
@@ -1260,8 +1263,9 @@ function viewPhDetails(t, ph) {
       <div class="lbl" style="margin-top:14px">Número de partidas por série — vence quem ganhar a maioria</div>
       ${SERIES_ROWS.filter(([k]) => k !== 'third' || c.third).map(([k, l]) => `<div class="setrow"><span>${l}</span>${stepper('sr:' + k, (c.series || {})[k] || 1, 1, 10, ph.matches.length > 0)}</div>`).join('')}
       <div class="muted small">Prefira número ímpar (1, 3, 5, 7...) para a série não terminar empatada. Cada partida tem os seus sets.</div>`;
+    if (fxOn(tRules(t))) h += `<div class="lbl" style="margin-top:14px">Sets por partida em cada fase<div class="muted small">Se os sets empatarem, tem tie-break. Vale para as partidas que ainda não foram jogadas.</div></div>` + SERIES_ROWS.filter(([k]) => k !== 'third' || c.third).map(([k, l]) => { const b = (c.setsBy || {})[k] || tRules(t).best, locked = ph.matches.some((m) => seriesKey(m.label) === k && (m.done || (m.games && m.games.some((g) => g.done)))), n = b > 1 ? b - 1 : 1; return `<div class="setrow"><span>${l}<div class="muted small">${bestLbl(b)}</div></span><div class="step"><button data-act="setsBy" data-k="${k}" data-d="-1" ${b <= 1 || locked ? 'disabled' : ''}>−</button><b>${n}</b><button data-act="setsBy" data-k="${k}" data-d="1" ${b >= 7 || locked ? 'disabled' : ''}>+</button></div></div>`; }).join('');
   }
-  h += `<div class="setrow"><span>Sets por partida (padrão)<div class="muted small">Pode mudar em cada partida</div></span>${stepper('sets', c.sets, 1, 9)}</div></div>`;
+  h += fxOn(tRules(t)) ? '</div>' : `<div class="setrow"><span>Sets por partida (padrão)<div class="muted small">Pode mudar em cada partida</div></span>${stepper('sets', c.sets, 1, 9)}</div></div>`;
   if (lock) h += `<div class="note">🔒 Encontros, modo e jogadores ficam travados enquanto houver calendário.</div>`;
   return h;
 }
@@ -1610,7 +1614,7 @@ function manualMatchModal(ph) {
 }
 function editMatch(mid) {
   const [t, ph] = findTP(ui.phid); const m = ph.matches.find((x) => x.id === mid); if (!m) return;
-  const games = m.games || [{ sets: m.sets || [], done: m.done, hist: m.hist, white: m.white }], N = games.length, rules = tRules(t);
+  const games = m.games || [{ sets: m.sets || [], done: m.done, hist: m.hist, white: m.white }], N = games.length, rules = mRules(t, ph, m);
   const fx = fxOn(rules), ns = rules.best - 1;
   const mk = (g) => { const r0 = (g.sets && g.sets.length ? g.sets : Array.from({ length: fx ? ns : ph.cfg.sets }, () => ['', ''])).map((s) => [String(s[0]), String(s[1])]); if (fx && !g.white) while (r0.length < ns + 1) r0.push(['', '']); return r0; };
   const st = { games: games.map(mk), g: Math.max(0, games.findIndex((g) => !g.done)), loc: m.loc || '', date: m.date || '', hist: games.map((g) => g.hist || null), white: games.map((g) => g.white || ''), pen: games.map((g) => (g.pen ? [String(g.pen[0]), String(g.pen[1])] : ['', ''])) };
@@ -1629,7 +1633,7 @@ function editMatch(mid) {
     ${st.sets.map((s, i) => `<div class="sc" ${fx && i === ns ? `id="tbRow" style="${tiedFx(st.sets, ns) ? '' : 'display:none'}"` : ''}><span class="muted">${fx && i === ns ? 'Tie-break' : i + 1 + 'º set'}</span><input inputmode="numeric" pattern="[0-9]*" data-set="${i}" data-side="0" value="${esc(s[0])}"><input inputmode="numeric" pattern="[0-9]*" data-set="${i}" data-side="1" value="${esc(s[1])}"></div>`).join('')}
     ${fx ? `<div class="muted small" style="text-align:center;margin:4px 0 8px">${bestLbl(rules.best)} — o tie-break só aparece se os ${ns} sets terminarem empatados.</div>` : `<div style="display:flex;justify-content:center;gap:16px;margin:8px 0"><button class="btn ghost" data-act="mSets" data-d="-1" ${st.sets.length <= 1 ? 'disabled' : ''}>− set</button><button class="btn ghost" data-act="mSets" data-d="1" ${st.sets.length >= 9 ? 'disabled' : ''}>+ set</button></div>`}
     ${extra}
-    ${ph.type === 'knockout' ? `<div class="sc"><span class="muted small">Pênaltis<div class="muted small">só se empatar</div></span><input inputmode="numeric" pattern="[0-9]*" data-pen="0" value="${esc(st.pen[st.g][0])}"><input inputmode="numeric" pattern="[0-9]*" data-pen="1" value="${esc(st.pen[st.g][1])}"></div>` : ''}
+    ${ph.type === 'knockout' && penSp(t.sport) ? `<div class="sc"><span class="muted small">${penLbl(t.sport)}<div class="muted small">só se empatar</div></span><input inputmode="numeric" pattern="[0-9]*" data-pen="0" value="${esc(st.pen[st.g][0])}"><input inputmode="numeric" pattern="[0-9]*" data-pen="1" value="${esc(st.pen[st.g][1])}"></div>` : ''}
     ${decided && bothReal ? '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="shImgMatch">📤 Compartilhar imagem</button></div>' : ''}
     <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label>Data</label><input class="inp" id="mDate" type="date" data-chg="mDateChg" value="${esc(st.date)}"></div><div class="field" style="flex:1"><label>Local</label><select class="inp" id="mLoc"><option value="">—</option>${S.locations.map((l) => `<option value="${l.id}" ${st.loc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div></div>
     <div class="acts" style="flex-wrap:wrap"><button class="btn" style="background:#ff8a65;color:#1a0a00" data-act="mRand">ALEATÓRIO</button><button class="btn danger" data-act="mDel">EXCLUIR</button><button class="btn primary" data-act="mSave">SALVAR</button></div>${!m.kr && !m.auto ? '<div style="text-align:center;margin-top:10px"><button class="btn ghost" style="color:#ef5350" data-act="mDelMatch">Excluir partida</button></div>' : ''}`;
@@ -1829,6 +1833,11 @@ const A = {
   ordOff(d) { const ph = PHs(); ph.cfg.order = ordCur(ph.cfg).filter((k) => k !== d.k); save(); paintModals(); },
   ordOn(d) { const ph = PHs(); ph.cfg.order = [...ordCur(ph.cfg), d.k]; save(); paintModals(); },
   ordReset() { const ph = PHs(); delete ph.cfg.order; save(); paintModals(); },
+  setsBy(d) {
+    const ph = PHs(); if (!ph) return; const [t] = findTP(ph.id); ph.cfg.setsBy = ph.cfg.setsBy || {};
+    const cur = ph.cfg.setsBy[d.k] || tRules(t).best, nx = Math.max(1, Math.min(7, cur + +d.d * 2));
+    ph.cfg.setsBy[d.k] = nx; save(); render();
+  },
   third() { const ph = PHs(); if (ph.matches.length) return toast(LOCK_MSG); ph.cfg.third = !ph.cfg.third; save(); render(); },
   promoDlg() { promoModal(PHs()); },
   bonusDlg() { bonusModal(PHs()); },
@@ -1874,7 +1883,7 @@ const A = {
   mSets(d) { const m = topModal(); collectMatch(m); const n = m.st.sets.length + +d.d; if (d.d === '1') m.st.sets.push(['', '']); else if (n >= 1) m.st.sets.pop(); paintModals(); },
   mRand() {
     const m = topModal(), [t, ph] = findTP(ui.phid); collectMatch(m);
-    const R = tRules(t), fx = fxOn(R), ns = R.best - 1, tt = t.sport === 'Tênis de mesa', noTie = ph.type === 'knockout' || fx;
+    const R = mRules(t, ph, ph.matches.find((x) => x.id === m.mid)), fx = fxOn(R), ns = R.best - 1, tt = t.sport === 'Tênis de mesa', noTie = ph.type === 'knockout' || fx;
     const one = () => {
       let a, b; const needW = Math.random() < 0.5;
       if (tt) { const lo = Math.floor(Math.random() * 10); a = needW ? 11 : lo; b = needW ? lo : 11; if (lo === 10) { a = needW ? 12 : 10; b = needW ? 10 : 12; } }
@@ -1923,7 +1932,7 @@ const A = {
         sets.push([+s[0], +s[1]]);
       }
     }
-    const R = tRules(t), fx = fxOn(R) && !wh, ns = R.best - 1; let tb = false;
+    const R = mRules(t, ph, m), fx = fxOn(R) && !wh, ns = R.best - 1; let tb = false;
     if (fx) {
       const rows = mo.st.sets.slice(0, ns), tbr = mo.st.sets[ns] || ['', ''];
       if (rows.some((x) => x[0] === '' || x[1] === '')) return toast(`Informe o placar dos ${ns} sets.`);
@@ -1935,6 +1944,7 @@ const A = {
       if (!tie) for (let i = sets.length - 1; i >= ns; i--) sets.pop();
     }
     const ko = ph.type === 'knockout'; let pen = null;
+    if (ko && !penSp(t.sport) && matchRes1({ done: true, sets, white: wh }).w === 'd') return toast('Mata-mata empatado: ajuste o placar para haver um vencedor.');
     if (ko && matchRes1({ done: true, sets, white: wh }).w === 'd') {
       const pp = mo.st.pen[mo.st.g];
       if (!/^\d+$/.test(pp[0]) || !/^\d+$/.test(pp[1]) || +pp[0] === +pp[1]) return toast('Mata-mata empatado: informe o placar dos pênaltis (sem empate).');
@@ -2162,7 +2172,7 @@ function doPoint(s, pl) {
   if (rp.done) toast('Fim de jogo!'); else if (rp.sets.length > n0) toast(`Set encerrado: ${rp.sets[rp.sets.length - 1].join(' × ')}`);
   if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
 }
-function liveCtx() { const [t, ph] = findTP(ui.phid), m = ph.matches.find((x) => x.id === S.live.mid); return { t, ph, m, a: side(ph, m, 'home'), b: side(ph, m, 'away'), r: tRules(t) }; }
+function liveCtx() { const [t, ph] = findTP(ui.phid), m = ph.matches.find((x) => x.id === S.live.mid); return { t, ph, m, a: side(ph, m, 'home'), b: side(ph, m, 'away'), r: mRules(t, ph, m) }; }
 const lvEl = () => $('#live');
 function lvElapsed(L) { return L.base + (L.run ? Date.now() - L.run : 0); }
 const fmtClock = (ms) => { const sec = Math.floor(ms / 1000); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); };
@@ -2309,6 +2319,7 @@ Object.assign(A, {
       hist = { k: 'p', ev: rp.ev.filter((e) => e.length), final: sets };
       if (L.who && L.who.some((x) => x)) { let i0 = 0; hist.who = hist.ev.map((g) => { const out = L.who.slice(i0, i0 + g.length); i0 += g.length; return out; }); }
     }
+    if (c.ph.type === 'knockout' && !penSp(c.t.sport) && matchRes1({ done: true, sets }).w === 'd') return toast('Mata-mata empatado: continue o jogo até haver um vencedor.');
     if (c.ph.type === 'knockout' && matchRes1({ done: true, sets }).w === 'd') {
       pendLive = { sets, hist };
       return openModal(() => `${xbtn}<h2>PÊNALTIS</h2><p style="text-align:center">Empatou! Informe o placar dos pênaltis.</p><div class="sc"><span class="muted small"></span><span class="small" style="text-align:center">${esc(pname(c.a))}</span><span class="small" style="text-align:center">${esc(pname(c.b))}</span></div><div class="sc"><span class="muted small">Pênaltis</span><input id="pn0" inputmode="numeric" pattern="[0-9]*"><input id="pn1" inputmode="numeric" pattern="[0-9]*"></div><div class="acts"><button class="btn" data-act="closeModal">Voltar</button><button class="btn primary" data-act="lvPenOk">CONFIRMAR</button></div>`, { top: true });
