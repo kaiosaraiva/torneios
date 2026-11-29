@@ -489,7 +489,7 @@ const hoopS = (sp) => sp === 'Basquete';
 const penSp = (sp) => /futebol|futsal|handebol|society/i.test(sp || '');
 const penLbl = (sp) => (/handebol/i.test(sp || '') ? '7 metros' : 'Pênaltis');
 const fxOn = (r) => !!(r.fx && r.type === 'points' && r.best > 1);
-const tiedFx = (rows, ns) => { let a = 0, b = 0, n = 0; rows.slice(0, ns).forEach((x) => { if (x[0] !== '' && x[1] !== '') { n++; if (+x[0] > +x[1]) a++; else if (+x[1] > +x[0]) b++; } }); return n === ns && a === b; };
+const fxPlan = (rows, ns) => { const show = []; let a = 0, b = 0, stop = false, all = true; for (let i = 0; i < ns; i++) { show[i] = !stop; if (stop) continue; const r = rows[i] || ['', '']; if (r[0] === '' || r[1] === '') { all = false; continue; } if (+r[0] > +r[1]) a++; else if (+r[1] > +r[0]) b++; if (Math.max(a, b) * 2 > ns) stop = true; } const tie = !stop && all && a === b; show[ns] = tie; return { show, tie, a, b, stop }; };
 const bestLbl = (b) => (b <= 1 ? 'Set único' : `${b - 1} sets + tie-break`);
 const tRules = (t) => ({ ...BASE_RULES, ...(t.rules || rulesOf(t.sport)), ...(hoopS(t.sport) ? { hoop: true } : {}), fx: t.pv === 2 });
 const rulesSummary = (r) => (r.type === 'points' ? `${r.pts} pts${r.win2 ? ' (2 de dif.)' : ''} · ${bestLbl(r.best)}` : r.type === 'time' ? `${r.periods} × ${r.dur} min` : 'só placar');
@@ -1630,8 +1630,8 @@ function editMatch(mid) {
     const serie = N > 1 ? `<div class="muted small" style="text-align:center;margin-bottom:6px">Série ${v.tot ? v.tot[0] : 0} × ${v.tot ? v.tot[1] : 0} — vence quem ganhar ${Math.floor(N / 2) + 1} de ${N}</div><div class="chips" style="justify-content:center;margin:0 0 10px">${games.map((g, i) => `<button class="chip" style="border:0;${i === st.g ? 'background:var(--accent);color:var(--ink);font-weight:700' : 'color:var(--text)'}${decided && !g.done ? ';opacity:.35' : ''}" data-act="mGame" data-i="${i}">Partida ${i + 1}${g.done ? ' ✓' : ''}</button>`).join('')}</div>` : '';
     return `${xbtn}<h2>${esc(matchTitle(ph, m)).toUpperCase()}${N > 1 ? ' · PARTIDA ' + (st.g + 1) : ''}</h2>${serie}
     <div class="sc" style="margin-top:0"><span class="muted small">Sets</span><span class="small" style="text-align:center">${esc(pname(a))}</span><span class="small" style="text-align:center">${esc(pname(b))}</span></div>
-    ${st.sets.map((s, i) => `<div class="sc" ${fx && i === ns ? `id="tbRow" style="${tiedFx(st.sets, ns) ? '' : 'display:none'}"` : ''}><span class="muted">${fx && i === ns ? 'Tie-break' : i + 1 + 'º set'}</span><input inputmode="numeric" pattern="[0-9]*" data-set="${i}" data-side="0" value="${esc(s[0])}"><input inputmode="numeric" pattern="[0-9]*" data-set="${i}" data-side="1" value="${esc(s[1])}"></div>`).join('')}
-    ${fx ? `<div class="muted small" style="text-align:center;margin:4px 0 8px">${bestLbl(rules.best)} — o tie-break só aparece se os ${ns} sets terminarem empatados.</div>` : `<div style="display:flex;justify-content:center;gap:16px;margin:8px 0"><button class="btn ghost" data-act="mSets" data-d="-1" ${st.sets.length <= 1 ? 'disabled' : ''}>− set</button><button class="btn ghost" data-act="mSets" data-d="1" ${st.sets.length >= 9 ? 'disabled' : ''}>+ set</button></div>`}
+    ${st.sets.map((s, i) => `<div class="sc" ${fx ? `${i === ns ? 'id="tbRow" ' : ''}data-row="${i}" style="${fxPlan(st.sets, ns).show[i] ? '' : 'display:none'}"` : ''}><span class="muted">${fx && i === ns ? 'Tie-break' : i + 1 + 'º set'}</span><input inputmode="numeric" pattern="[0-9]*" data-set="${i}" data-side="0" value="${esc(s[0])}"><input inputmode="numeric" pattern="[0-9]*" data-set="${i}" data-side="1" value="${esc(s[1])}"></div>`).join('')}
+    ${fx ? `<div class="muted small" style="text-align:center;margin:4px 0 8px">${bestLbl(rules.best)} — o jogo acaba quando um lado vence mais da metade dos sets; o tie-break só aparece se os ${ns} sets terminarem empatados.</div>` : `<div style="display:flex;justify-content:center;gap:16px;margin:8px 0"><button class="btn ghost" data-act="mSets" data-d="-1" ${st.sets.length <= 1 ? 'disabled' : ''}>− set</button><button class="btn ghost" data-act="mSets" data-d="1" ${st.sets.length >= 9 ? 'disabled' : ''}>+ set</button></div>`}
     ${extra}
     ${ph.type === 'knockout' && penSp(t.sport) ? `<div class="sc"><span class="muted small">${penLbl(t.sport)}<div class="muted small">só se empatar</div></span><input inputmode="numeric" pattern="[0-9]*" data-pen="0" value="${esc(st.pen[st.g][0])}"><input inputmode="numeric" pattern="[0-9]*" data-pen="1" value="${esc(st.pen[st.g][1])}"></div>` : ''}
     ${decided && bothReal ? '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="shImgMatch">📤 Compartilhar imagem</button></div>' : ''}
@@ -1891,8 +1891,8 @@ const A = {
       return [String(a), String(b)];
     };
     if (fx) {
-      const rows = Array.from({ length: ns }, one);
-      rows.push(tiedFx(rows, ns) ? one() : ['', '']);
+      const rows = Array.from({ length: ns + 1 }, () => ['', '']);
+      for (let i = 0; i <= ns; i++) { if (!fxPlan(rows, ns).show[i]) break; rows[i] = one(); }
       m.st.sets = rows;
     } else m.st.sets = m.st.sets.map(one);
     m.st.games[m.st.g] = m.st.sets; m.st.white[m.st.g] = '';
@@ -1934,14 +1934,16 @@ const A = {
     }
     const R = mRules(t, ph, m), fx = fxOn(R) && !wh, ns = R.best - 1; let tb = false;
     if (fx) {
-      const rows = mo.st.sets.slice(0, ns), tbr = mo.st.sets[ns] || ['', ''];
-      if (rows.some((x) => x[0] === '' || x[1] === '')) return toast(`Informe o placar dos ${ns} sets.`);
-      if (rows.some((x) => +x[0] === +x[1])) return toast('Set empatado: um dos lados precisa vencer cada set.');
-      const tie = tiedFx(rows, ns), hasTb = tbr[0] !== '' || tbr[1] !== '';
-      if (tie && !hasTb) return toast('Sets empatados: informe o placar do tie-break.');
-      if (tie && +tbr[0] === +tbr[1]) return toast('O tie-break precisa ter um vencedor.');
-      tb = tie;
-      if (!tie) for (let i = sets.length - 1; i >= ns; i--) sets.pop();
+      const all = mo.st.sets, plan = fxPlan(all, ns), out = [];
+      for (let i = 0; i <= ns; i++) {
+        if (!plan.show[i]) continue;
+        const r = all[i] || ['', ''];
+        if (r[0] === '' || r[1] === '') return toast(i === ns ? 'Sets empatados: informe o placar do tie-break.' : `Informe o placar do ${i + 1}º set.`);
+        if (!/^\d+$/.test(r[0]) || !/^\d+$/.test(r[1])) return toast('Use apenas números inteiros nos dois campos de cada set.');
+        if (+r[0] === +r[1]) return toast(i === ns ? 'O tie-break precisa ter um vencedor.' : 'Set empatado: um dos lados precisa vencer cada set.');
+        out.push([+r[0], +r[1]]);
+      }
+      sets.length = 0; out.forEach((x) => sets.push(x)); tb = plan.tie;
     }
     const ko = ph.type === 'knockout'; let pen = null;
     if (ko && !penSp(t.sport) && matchRes1({ done: true, sets, white: wh }).w === 'd') return toast('Mata-mata empatado: ajuste o placar para haver um vencedor.');
@@ -2101,7 +2103,8 @@ function replayFx(seq, r) {
     if (Math.max(cur[0], cur[1]) >= tgt && (!r.win2 || Math.abs(cur[0] - cur[1]) >= 2)) {
       sets.push(cur); w[cur[0] > cur[1] ? 0 : 1]++; cur = [0, 0];
       if (tbOn) done = true;
-      else if (sets.length === ns) { if (w[0] === w[1]) tbOn = true; else done = true; }
+      else if (Math.max(w[0], w[1]) * 2 > ns) done = true;
+      else if (sets.length === ns) tbOn = true;
       if (!done) ev.push([]);
     }
   }
@@ -2435,7 +2438,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.dataset && el.dataset.pin) { const b = $('#pinOk'); if (b) b.disabled = el.value.trim() !== el.dataset.pin; }
-  if (el.dataset && el.dataset.set !== undefined) { const tr = $('#tbRow'); if (tr) { const rr = []; document.querySelectorAll('[data-set]').forEach((x) => { const k = +x.dataset.set; rr[k] = rr[k] || ['', '']; rr[k][+x.dataset.side] = x.value.trim(); }); const tie = tiedFx(rr, rr.length - 1); tr.style.display = tie ? '' : 'none'; if (!tie) tr.querySelectorAll('input').forEach((x) => { x.value = ''; }); } }
+  if (el.dataset && el.dataset.set !== undefined) { const rr = []; document.querySelectorAll('[data-set]').forEach((x) => { const k = +x.dataset.set; rr[k] = rr[k] || ['', '']; rr[k][+x.dataset.side] = x.value.trim(); }); const rows = document.querySelectorAll('[data-row]'); if (rows.length) { const ns = rows.length - 1, pl = fxPlan(rr, ns); rows.forEach((tr) => { const sh = pl.show[+tr.dataset.row]; tr.style.display = sh ? '' : 'none'; if (!sh) tr.querySelectorAll('input').forEach((x) => { x.value = ''; }); }); } }
   if (el.dataset && el.dataset.cnt) { const c = $('#cnt'); if (c) c.textContent = el.value.length + '/40'; }
   if (el.dataset && el.dataset.filter) { const q = el.value.trim().toLowerCase(); document.querySelectorAll(el.dataset.filter).forEach((r) => { r.style.display = r.dataset.name.includes(q) ? '' : 'none'; }); }
 });
