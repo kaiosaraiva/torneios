@@ -1,0 +1,16 @@
+{
+  "name": "Meus Torneios",
+  "short_name": "Torneios",
+  "description": "Gerenciador de torneios offline: ligas, grupos, mata-mata e formatos livres.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#18181a",
+  "theme_color": "#1f1f22",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
