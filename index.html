@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#18181a;--bar:#1f1f22;--card:#27272b;--card2:#313137;--line:#3b3b42;--text:#f3f3f5;--muted:#9b9ba3;--accent:#e8a317;--ink:#1a1300;--good:#43a047;--bad:#e53935;--radius:14px}
+:root{--bg:#18181a;--bar:#1f1f22;--card:#27272b;--card2:#313137;--line:#3b3b42;--text:#f3f3f5;--muted:#9b9ba3;--accent:#cf8a1c;--ink:#1a1300;--good:#43a047;--bad:#e53935;--radius:14px}
 :root[data-theme=light]{--bg:#f3f3f6;--bar:#ffffff;--card:#ffffff;--card2:#e6e6ec;--line:#d5d5dd;--text:#1b1b1f;--muted:#6a6a74;--ink:#1a1300;color-scheme:light}
 @media (prefers-color-scheme:light){:root[data-theme=auto]{--bg:#f3f3f6;--bar:#ffffff;--card:#ffffff;--card2:#e6e6ec;--line:#d5d5dd;--text:#1b1b1f;--muted:#6a6a74;color-scheme:light}}
 :root[data-theme=light] .toast{background:#222;color:#fff}
@@ -84,9 +84,9 @@ select.inp{background:var(--card);padding:10px 8px}
 .fmt button{background:var(--card);border:0;border-radius:14px;padding:18px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px}
 .fmt .ic{font-size:30px}
 .pos{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#111;background:var(--accent);flex:none}
-.tbl tr.gp td{background:#4caf5033}.tbl tr.gs td{background:#42a5f533}.tbl tr.gr td{background:#ef535033}.tbl tr.gr2 td{background:#ff980033}
+.tbl tr.gp td{background:#4caf5033}.tbl tr.gs td{background:#42a5f533}.tbl tr.gr td{background:#ef535033}.tbl tr.gr2 td{background:#ef9a9a40}
 .lgs{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
-.pos.good{background:var(--good)}.pos.bad{background:var(--bad);color:#fff}.pos.good2{background:#a5d6a7}.pos.bad2{background:#ef9a9a}
+.pos.good{background:var(--good)}.pos.bad{background:var(--bad);color:#fff}.pos.good2{background:#90caf9}.pos.bad2{background:#ef9a9a}
 .tbl{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
 .tbl th:first-child,.tbl td:first-child{width:38px;text-align:center}
 .tbl th:nth-child(n+3),.tbl td:nth-child(n+3){width:42px}
@@ -168,7 +168,7 @@ select.inp{background:var(--card);padding:10px 8px}
 .lv-mid{flex:1;text-align:center;font-size:15px}
 .lv-main{flex:1;display:flex;gap:10px;min-height:0}
 .lv-pan{flex:1;border-radius:22px;background:#1d1d21;border:3px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;min-width:0;padding:6px}
-.tbl tr.gc td{background:#f0bd5859}.arw{margin-left:6px;font-size:11px;font-weight:800;white-space:nowrap}.arw.up{color:#22c55e}.arw.dn{color:#ef4444}.arw.eq{color:#9ca3af}
+.tbl tr.gc td{background:#e0a64a59}.arw{margin-left:6px;font-size:11px;font-weight:800;white-space:nowrap}.arw.up{color:#22c55e}.arw.dn{color:#ef4444}.arw.eq{color:#9ca3af}
 .lvrow{display:flex;flex-direction:column;gap:12px}.lvmain{flex:1;min-width:0}
 @media(min-width:760px){.lvrow{flex-direction:row;align-items:flex-start}.lvrow .fc{order:2;width:250px;flex:none;position:sticky;top:70px}}
 .fc{margin:0 auto}.fifa{position:relative;width:230px;margin:0 auto;padding:16px 14px 18px;border-radius:18px 18px 46px 46px;background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--tx);text-align:center;box-shadow:0 6px 18px #0006;border:3px solid #ffffff60;overflow:hidden}
@@ -180,7 +180,7 @@ select.inp{background:var(--card);padding:10px 8px}
 .fifa .fg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 4px}.fifa .fg b{display:block;font-size:20px;font-weight:900}.fifa .fg span{font-size:11px;font-weight:700;opacity:.85}
 .lv-pan{position:relative}.lv-ball{position:absolute;top:8px;font-size:clamp(28px,5vw,46px);line-height:1}.lv-ball.l{left:12px}.lv-ball.r{right:12px}
 .lv-pt{font-weight:900;border-radius:999px;padding:3px 14px;font-size:clamp(12px,2.2vw,22px);letter-spacing:.5px}.lv-pt.s{background:#fde68a;color:#3b2400}.lv-pt.m{background:#ef4444;color:#fff;animation:ptp 1s infinite alternate}@keyframes ptp{to{transform:scale(1.08)}}
-.lv-srv{background:#f0bd58;color:#1a1200;font-weight:800;border-radius:999px;padding:4px 14px;font-size:clamp(14px,2.4vw,22px)}
+.lv-srv{background:#e0a64a;color:#1a1200;font-weight:800;border-radius:999px;padding:4px 14px;font-size:clamp(14px,2.4vw,22px)}
 .lv-pan:active{background:#2a2a30}
 .lv-pan.off{cursor:default;opacity:.85}
 .lv-sc{font-size:min(28vw,36vh);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
@@ -197,7 +197,7 @@ select.inp{background:var(--card);padding:10px 8px}
 .pcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0;max-width:150px}
 .pcol .pn{font-weight:700;font-size:14px;text-align:center;word-break:break-word}
 .pstep{width:100%;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-size:30px;color:#1a1300}
-.p1 .pstep{background:linear-gradient(#f0bd58,#e8a317);height:92px}
+.p1 .pstep{background:linear-gradient(#e0a64a,#cf8a1c);height:92px}
 .p2 .pstep{background:linear-gradient(#eceff1,#aeb4b8);height:66px}
 .p3 .pstep{background:linear-gradient(#e0a06a,#a8662c);height:50px}
 .trophy{flex:none;display:inline-block;vertical-align:middle}
@@ -427,8 +427,11 @@ function badge(p, size = 28) {
     }
     if (p.gl) cls += `<g clip-path="url(#${id})"><path d="M-10 -10H110V28Q60 46 -10 40Z" fill="#fff" fill-opacity=".22"/></g>`;
     if (p.lau) {
-      const leaf = (sd) => Array.from({ length: 7 }, (_, k) => { const t = k / 6, x = 50 + sd * (47 + 10 * Math.sin(Math.PI * t) - 4 * t), y = 88 - 62 * t, a = sd * (-25 - 40 * t); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6" ry="2.6" transform="rotate(${(sd * -(30 + 60 * t) + (sd > 0 ? 0 : 0)).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${c5}" stroke="${c4}" stroke-width=".9"/>`; }).join('');
-      cls += leaf(-1) + leaf(1);
+      const br = () => { const q = (t, a, b, c) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c; let o = `<path d="M2 93Q-15 62 10 24" fill="none" stroke="${c4}" stroke-width="1.5" stroke-linecap="round"/>`;
+        for (let k = 0; k < 7; k++) { const t = 0.08 + k * 0.125, x = q(t, 2, -15, 10), y = q(t, 93, 62, 24), dx = 2 * (1 - t) * (-17) + 2 * t * 25, dy = 2 * (1 - t) * (-31) + 2 * t * (-38), a = Math.atan2(dy, dx) * 180 / Math.PI, sz = 1 - k * 0.04;
+          [-42, 42].forEach((d) => { o += `<ellipse cx="${(4.6 * sz).toFixed(1)}" cy="0" rx="${(5 * sz).toFixed(1)}" ry="${(2.1 * sz).toFixed(1)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a + d).toFixed(0)})" fill="${c5}" stroke="${c4}" stroke-width=".6"/>`; }); }
+        return o + `<ellipse cx="11" cy="20" rx="4.6" ry="2" transform="rotate(-75 11 20)" fill="${c5}" stroke="${c4}" stroke-width=".6"/>`; };
+      cls += `<g>${br()}</g><g transform="translate(100 0) scale(-1 1)">${br()}</g>`;
     }
     if (p.fita) cls += `<path d="M6 100L-2 108L8 111L8 100Z M94 100L102 108L92 111L92 100Z" fill="${c4}"/><path d="M10 92Q50 108 90 92V104Q50 120 10 104Z" fill="${c5}" stroke="${c4}" stroke-width="1.6" stroke-linejoin="round"/>`;
     if (ad === 'star') cls += `<polygon points="${starPts(50, 17, 8, 3.4)}" fill="${c5}" stroke="${c4}" stroke-width="1" stroke-linejoin="round"/>`;
@@ -1090,7 +1093,7 @@ function rivalHtml(a, b, sp) {
   let run = 0; const pts = L.map((r) => (run += r.w === 'a' ? 1 : r.w === 'b' ? -1 : 0)), mx = Math.max(1, ...pts.map(Math.abs));
   const W = 560, H = 150, X = (i) => (L.length === 1 ? W / 2 : 30 + (i / (L.length - 1)) * (W - 60)), Y = (v) => H / 2 - (v / mx) * (H / 2 - 22);
   const chart = L.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="20" x2="${W - 20}" y1="${H / 2}" y2="${H / 2}" stroke="currentColor" opacity=".25"/><polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="${pts.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${pts.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${L[i].w === 'a' ? '#42a5f5' : L[i].w === 'b' ? '#ef5350' : '#9b9ba3'}"/>`).join('')}<text x="22" y="14" font-size="11" fill="currentColor" opacity=".7">▲ ${esc(pname(a))} na frente</text><text x="22" y="${H - 6}" font-size="11" fill="currentColor" opacity=".7">▼ ${esc(pname(b))} na frente</text></svg>` : '';
-  const rows = L.slice().reverse().map((r) => `<div class="hrow" style="display:flex;gap:8px;align-items:center"><span style="width:20px;text-align:center">${r.w === 'a' ? '🔵' : r.w === 'b' ? '🔴' : '⚪'}</span><div class="grow"><b>${r.pa} × ${r.pb}</b>${r.pen ? ` <span class="pen">(${r.pen[0]}×${r.pen[1]} pên.)</span>` : ''}<div class="muted small">${esc(r.x.t.name)}${r.x.date ? ' · ' + fmtDate(r.x.date) : ''}</div></div></div>`).join('');
+  const rows = L.slice().reverse().map((r) => `<div class="hrow" style="display:flex;gap:8px;align-items:center"><span style="width:20px;text-align:center">${r.w === 'a' ? '🔵' : r.w === 'b' ? '🔴' : '⚪'}</span><div class="grow"><b>${r.pa} × ${r.pb}</b>${r.pen ? ` <span class="pen">(${r.pen[0]}×${r.pen[1]} pên.)</span>` : ''}<div class="muted small">${esc(r.x.t.name)}${r.x.date ? ' · ' + fmtDate(r.x.date) : ''}</div>${r.x.m.note ? `<div class="muted small">📝 ${esc(r.x.m.note)}</div>` : ''}</div></div>`).join('');
   return `<div style="display:flex;align-items:center;justify-content:space-around;gap:6px;text-align:center;margin:4px 0">${[[a, va, '#42a5f5'], [b, vb, '#ef5350']].map(([id, v, c], i) => `<div style="flex:1">${badge(P(id), 54)}<div><b>${esc(pname(id))}</b></div><div style="font-size:34px;font-weight:800;color:${c}">${v}</div></div>${i ? '' : `<div class="muted">×<div class="small">${e ? e + ' empate' + (e > 1 ? 's' : '') : ''}</div></div>`}`).join('')}</div>`
     + `<div style="display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0"><div style="width:${pct}%;background:#42a5f5"></div><div style="flex:1;background:#ef5350"></div></div><div class="muted small" style="text-align:center">${L.length} partida${L.length > 1 ? 's' : ''} entre os dois</div>`
     + (cur >= 2 ? `<div class="hrow" style="text-align:center">🔥 <b>${esc(pname(who === 'a' ? a : b))}</b> venceu os últimos ${cur} confrontos</div>` : '') + bg(ba, a) + bg(bb, b)
@@ -1106,18 +1109,26 @@ function rivalPick() {
 /* ----- Selos ----- */
 function playerBadges(pid) {
   const sports = allSports().map((x) => x[0]).filter((n) => S.tournaments.some((t) => t.sport === n));
-  let games = 0, bestStreak = 0, hat = 0, big20 = 0, wins = 0, tbw = 0; const tids = new Set();
+  let games = 0, bestStreak = 0, hat = 0, big20 = 0, wins = 0, tbw = 0, comeb = 0, pneu = 0, gole = 0, first = null; const tids = new Set(), rivals = {};
   sports.forEach((sp) => {
     let cur = 0;
     gameLog(sp).forEach((x) => {
       const ha = inSide(x.a, pid), hb = inSide(x.b, pid); if (!ha && !hb) return; games++; tids.add(x.t.id); if (x.r.w === (ha ? 'h' : 'a')) { wins++; if (x.r.tb) tbw++; }
-      if (x.t.mode !== 'team') { if (x.r.w === (ha ? 'h' : 'a')) { cur++; bestStreak = Math.max(bestStreak, cur); } else cur = 0; }
+      if (x.t.mode !== 'team') { if (x.r.w === (ha ? 'h' : 'a')) { cur++; bestStreak = Math.max(bestStreak, cur); } else cur = 0; const op = ha ? x.b : x.a; if (!isTeamId(op)) rivals[op] = (rivals[op] || 0) + 1; }
+      { const win = x.r.w === (ha ? 'h' : 'a'), me = ha ? 0 : 1, pts = rulesOf(sp).type === 'points', ss = x.g.sets || [], k = (x.date ? Date.parse(x.date + 'T12:00:00') : x.t.created || 0);
+        if (!first || k < first.k) first = { k, win };
+        if (win && pts && ss.length >= 2 && +ss[0][me] < +ss[0][1 - me]) comeb++;
+        if (win && pts && ss.some((st) => +st[me] >= 11 && +st[1 - me] === 0)) pneu++;
+        if (win && !pts && x.r.hp - x.r.ap !== 0 && Math.abs(x.r.hp - x.r.ap) >= 5) gole++; }
       if (x.g.hist && x.g.hist.k === 't') { let n = 0, pt = 0; x.g.hist.goals.forEach((e) => { if (e.k !== 'g') return; if ((e.pl || (e.s ? x.b : x.a)) === pid) { n++; pt += e.v || 1; } }); if (hoopS(sp)) big20 = Math.max(big20, pt); else hat = Math.max(hat, n); }
     });
   });
   const L = playerTitles(pid), champ = L.filter((x) => x.pos === 1).length, vice = L.filter((x) => x.pos === 2).length, pod = L.filter((x) => x.pos >= 1 && x.pos <= 3).length;
   let inv = 0;
   S.tournaments.forEach((t) => { if (t.count === false || !tResult(t)) return; let j = 0, d = 0; t.phases.forEach((ph) => ph.matches.forEach((m) => { const a = side(ph, m, 'home'), b = side(ph, m, 'away'); if (!isReal(a) || !isReal(b) || (!inSide(a, pid) && !inSide(b, pid))) return; gameResults(m).forEach((r) => { j++; if (r.w !== 'd' && (r.w === 'h') !== inSide(a, pid)) d++; }); })); if (j >= 3 && !d) inv++; });
+  let sweep = 0; const csp = new Set();
+  S.tournaments.forEach((t) => { if (t.count === false) return; const r = tResult(t); if (!r || r.champ !== pid) return; csp.add(t.sport); let j = 0, lost = 0, ss = 0; t.phases.forEach((ph) => ph.matches.forEach((m) => { const a = side(ph, m, 'home'), b = side(ph, m, 'away'); if (!isReal(a) || !isReal(b) || (!inSide(a, pid) && !inSide(b, pid))) return; const me = inSide(a, pid) ? 0 : 1; (m.games || [m]).forEach((g) => { if (!g.done || !g.sets) return; j++; g.sets.forEach((st) => { ss++; if (+st[me] < +st[1 - me]) lost++; }); }); })); if (j >= 3 && ss > 0 && !lost) sweep++; });
+  const rv = Math.max(0, ...Object.values(rivals));
   const B = (ic, n, desc, ok, prog) => ({ ic, n, desc, ok, prog });
   return [
     B('🏆', 'Primeiro título', 'Seja campeão de um torneio', champ >= 1, champ + '/1'),
@@ -1138,8 +1149,19 @@ function playerBadges(pid) {
     B('💯', 'Cem vitórias', '100 vitórias', wins >= 100, Math.min(wins, 100) + '/100'),
     B('⚔️', 'Guerreiro', '250 vitórias', wins >= 250, Math.min(wins, 250) + '/250'),
     B('🏛️', 'Monumento', '500 vitórias', wins >= 500, Math.min(wins, 500) + '/500'),
+    B('🎲', 'Primeiro no desempate', 'Vença 1 partida no tie-break', tbw >= 1, Math.min(tbw, 1) + '/1'),
     B('🧊', 'Sangue frio', 'Vença 5 partidas no tie-break', tbw >= 5, Math.min(tbw, 5) + '/5'),
+    B('🧠', 'Nervos de aço', 'Vença 10 partidas no tie-break', tbw >= 10, Math.min(tbw, 10) + '/10'),
     B('❄️', 'Gelo puro', 'Vença 20 partidas no tie-break', tbw >= 20, Math.min(tbw, 20) + '/20'),
+    B('🔄', 'Virou o jogo', 'Vença depois de perder o primeiro set', comeb >= 1, Math.min(comeb, 1) + '/1'),
+    B('🎢', 'Reação', '5 viradas (vencer depois de perder o 1º set)', comeb >= 5, Math.min(comeb, 5) + '/5'),
+    B('🌪️', 'Mestre da virada', '10 viradas (vencer depois de perder o 1º set)', comeb >= 10, Math.min(comeb, 10) + '/10'),
+    B('🛞', 'Pneu', 'Vença um set sem o adversário pontuar (mín. 11 pontos)', pneu >= 1, Math.min(pneu, 1) + '/1'),
+    B('💥', 'Goleada', 'Vença um jogo com 5 ou mais gols de diferença', gole >= 1, Math.min(gole, 1) + '/1'),
+    B('🧹', 'Passeio', 'Seja campeão sem perder nenhum set', sweep >= 1, sweep ? '✔' : '—'),
+    B('🎬', 'Estreia vitoriosa', 'Vença o seu primeiro jogo registrado', !!(first && first.win), first && first.win ? '✔' : '—'),
+    B('🤺', 'Rivalidade', 'Dispute 10 jogos contra o mesmo adversário', rv >= 10, Math.min(rv, 10) + '/10'),
+    B('🌍', 'Multicampeão', 'Seja campeão em 2 esportes diferentes', csp.size >= 2, Math.min(csp.size, 2) + '/2'),
     B('🎪', 'Estreante', 'Dispute 1 torneio', tids.size >= 1, Math.min(tids.size, 1) + '/1'),
     B('🎫', 'Presença', 'Dispute 5 torneios', tids.size >= 5, Math.min(tids.size, 5) + '/5'),
     B('🎟️', 'Assíduo', 'Dispute 10 torneios', tids.size >= 10, Math.min(tids.size, 10) + '/10'),
@@ -1267,7 +1289,7 @@ function lastGamesCard(pid) {
   const seq = L.map(res), v = seq.filter((x) => x === 'V').length, e = seq.filter((x) => x === 'E').length;
   const row = (x) => {
     const r = res(x), mine = x.ha ? [x.r.hs, x.r.as] : [x.r.as, x.r.hs], sets = (x.g.sets || []).map((st, i, arr) => { const sc = x.ha ? [st[0], st[1]] : [st[1], st[0]]; return (x.r.tb && i === arr.length - 1 ? '⚡' : '') + sc[0] + '–' + sc[1]; }).join(' · ');
-    return `<div class="row" style="align-items:flex-start;gap:10px"><b style="min-width:26px;text-align:center;border-radius:8px;padding:2px 0;color:#fff;background:${col[r]}">${r}</b><div class="grow"><div><b>${mine[0]} × ${mine[1]}</b> vs ${esc(pname(x.opp))}${x.t.count === false ? ' <span class="muted small">· 🤝 amistoso</span>' : ''}</div><div class="muted small">${x.m.date ? fmtDate(x.m.date) + ' · ' : ''}${esc(x.t.name)}${sets ? ' · ' + sets : ''}</div></div></div>`;
+    return `<div class="row" style="align-items:flex-start;gap:10px"><b style="min-width:26px;text-align:center;border-radius:8px;padding:2px 0;color:#fff;background:${col[r]}">${r}</b><div class="grow"><div><b>${mine[0]} × ${mine[1]}</b> vs ${esc(pname(x.opp))}${x.t.count === false ? ' <span class="muted small">· 🤝 amistoso</span>' : ''}</div><div class="muted small">${x.m.date ? fmtDate(x.m.date) + ' · ' : ''}${esc(x.t.name)}${sets ? ' · ' + sets : ''}</div>${x.m.note ? `<div class="muted small">📝 ${esc(x.m.note)}</div>` : ''}</div></div>`;
   };
   return `<div class="card"><b>🕘 Últimos ${L.length} jogo${L.length === 1 ? '' : 's'}</b><div style="display:flex;gap:4px;margin:8px 0;flex-wrap:wrap">${seq.map((r) => `<span style="width:22px;text-align:center;border-radius:6px;color:#fff;font-weight:700;background:${col[r]}">${r}</span>`).join('')}<span class="muted small" style="margin-left:8px;align-self:center">${Math.round(((v + e / 2) / L.length) * 100)}% de aproveitamento</span></div>${L.map(row).join('')}</div>`;
 }
@@ -1580,14 +1602,14 @@ function viewStand(ph) {
     return `<div class="card">${g.name ? `<div class="sec" style="margin:0 0 6px">${esc(g.name)}</div>` : ''}<table class="tbl ${m === 'sequencia' ? 'seq' : m === 'compacto' ? 'cmp' : ''}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${win}</div>`;
   }).join('');
   const [tt0] = findTP(ph.id), res0 = isLastPhase(tt0, ph) ? tResult(tt0) : null;
-  return `<div class="toolbar"><div class="seg" style="flex:1">${[['compacto', 'Compacto'], ['completo', 'Completo'], ['sequencia', 'Sequência'], ...(fxS ? [['tiebreak', 'Tie-break']] : [])].map(([k, l]) => `<button class="${m === k ? 'on' : ''}" data-act="stMode" data-k="${k}">${l}</button>`).join('')}</div><button class="btn ghost" data-act="shImgStand" aria-label="Compartilhar imagem">📤</button></div>${(ph.cfg.prom || ph.cfg.rel) && ph.matches.length && !phaseComplete(ph) ? '<div style="text-align:center;margin:0 0 10px"><button class="btn ghost" data-act="needDlg">🎯 Cenários</button></div>' : ''}${out}${res0 ? podiumCard(tt0, res0) : ''}${any ? '<div class="note">ⓘ Pontos bônus/de penalidade aplicados.</div>' : ''}<div class="leg" style="flex-wrap:wrap;justify-content:flex-start;gap:10px 16px;margin:12px 2px 2px"><span><i class="pos good" style="width:14px;height:14px;margin-right:6px"></i>promovidos</span><span><i class="pos good2" style="width:14px;height:14px;margin-right:6px"></i>promovidos (secundário)</span><span><i class="pos bad2" style="width:14px;height:14px;margin-right:6px"></i>rebaixados (secundário)</span><span><i class="pos bad" style="width:14px;height:14px;margin-right:6px"></i>rebaixados</span></div>${anyG ? '<div class="leg" style="flex-wrap:wrap;justify-content:flex-start;gap:8px 16px;margin:8px 2px 2px"><span><i class="lgs" style="background:#f0bd5899"></i>campeão garantido</span><span><i class="lgs" style="background:#4caf5066"></i>garantido na promoção</span><span><i class="lgs" style="background:#42a5f566"></i>garantido ao menos no secundário</span><span><i class="lgs" style="background:#ff980066"></i>já na zona de rebaixamento secundária</span><span><i class="lgs" style="background:#ef535066"></i>já na zona de rebaixamento</span></div>' : ''}<div class="note">±S = saldo de sets · ±P = saldo de pontos${m === 'tiebreak' ? ' · V/D = sem tie-break · V·TB/D·TB = decididas no tie-break' : ''}</div>`;
+  return `<div class="toolbar"><div class="seg" style="flex:1">${[['compacto', 'Compacto'], ['completo', 'Completo'], ['sequencia', 'Sequência'], ...(fxS ? [['tiebreak', 'Tie-break']] : [])].map(([k, l]) => `<button class="${m === k ? 'on' : ''}" data-act="stMode" data-k="${k}">${l}</button>`).join('')}</div><button class="btn ghost" data-act="shImgStand" aria-label="Compartilhar imagem">📤</button></div>${(ph.cfg.prom || ph.cfg.rel) && ph.matches.length && !phaseComplete(ph) ? '<div style="text-align:center;margin:0 0 10px"><button class="btn ghost" data-act="needDlg">🎯 Cenários</button></div>' : ''}${out}${res0 ? podiumCard(tt0, res0) : ''}${any ? '<div class="note">ⓘ Pontos bônus/de penalidade aplicados.</div>' : ''}<div class="leg" style="flex-wrap:wrap;justify-content:flex-start;gap:10px 16px;margin:12px 2px 2px"><span><i class="pos good" style="width:14px;height:14px;margin-right:6px"></i>promovidos</span><span><i class="pos good2" style="width:14px;height:14px;margin-right:6px"></i>promovidos (secundário)</span><span><i class="pos bad2" style="width:14px;height:14px;margin-right:6px"></i>rebaixados (secundário)</span><span><i class="pos bad" style="width:14px;height:14px;margin-right:6px"></i>rebaixados</span></div>${anyG ? '<div class="leg" style="flex-wrap:wrap;justify-content:flex-start;gap:8px 16px;margin:8px 2px 2px"><span><i class="lgs" style="background:#e0a64a99"></i>campeão garantido</span><span><i class="lgs" style="background:#4caf5066"></i>garantido na promoção</span><span><i class="lgs" style="background:#42a5f566"></i>garantido ao menos no secundário</span><span><i class="lgs" style="background:#ff980066"></i>já na zona de rebaixamento secundária</span><span><i class="lgs" style="background:#ef535066"></i>já na zona de rebaixamento</span></div>' : ''}<div class="note">±S = saldo de sets · ±P = saldo de pontos${m === 'tiebreak' ? ' · V/D = sem tie-break · V·TB/D·TB = decididas no tie-break' : ''}</div>`;
 }
 function matchCard(ph, m) {
   const a = side(ph, m, 'home'), b = side(ph, m, 'away'), r = matchRes(m), ok = playable(ph, m), v = viewM(m);
   const nm = (id) => (id === 'bye' ? '<span class="muted">Folga (bye)</span>' : id ? `${badge(P(id), 22)}<span>${esc(pname(id))}</span>` : '<span class="muted">A definir</span>');
   const row = (id, i) => `<div class="mrow ${((i === 0 && v.w === 'h') || (i === 1 && v.w === 'a')) ? 'win' : ''}"><div class="mn">${nm(id)}</div><div class="ms">${v.cols.map((s) => `<span>${s[i]}</span>`).join('')}${v.tot ? `<b>${v.tot[i]}</b>` : ''}${v.pen ? `<span class="pen">(${v.pen[i]})</span>` : ''}</div></div>`;
   const L0 = S.locations.find((l) => l.id === m.loc) || null, loc = L0 && L0.name;
-  return `<div class="match ${ok ? 'tap' : ''}" ${ok ? `data-act="editMatch" data-id="${m.id}"` : ''}><div class="mmeta"><span>${m.games && m.games.length > 1 ? 'Série de ' + m.games.length + ' ' : ''}${m.date ? '📅 ' + fmtDate(m.date) : ''}${loc ? ' ' + locIcon(L0.ic || 'pin', 16) + ' ' + esc(loc) : ''}${(m.games ? m.games.some((g) => g.white) : m.white) ? ' ⚪ bola branca' : ''}${!m.date && !loc ? esc(matchTitle(ph, m)) : ''}</span><span>${r || v.any ? '' : ok ? 'Nenhum resultado' : hasBye(ph, m) ? '' : 'Aguardando'}</span></div>${row(a, 0)}${row(b, 1)}</div>`;
+  return `<div class="match ${ok ? 'tap' : ''}" ${ok ? `data-act="editMatch" data-id="${m.id}"` : ''}><div class="mmeta"><span>${m.games && m.games.length > 1 ? 'Série de ' + m.games.length + ' ' : ''}${m.date ? '📅 ' + fmtDate(m.date) : ''}${loc ? ' ' + locIcon(L0.ic || 'pin', 16) + ' ' + esc(loc) : ''}${(m.games ? m.games.some((g) => g.white) : m.white) ? ' ⚪ bola branca' : ''}${!m.date && !loc ? esc(matchTitle(ph, m)) : ''}</span><span>${r || v.any ? '' : ok ? 'Nenhum resultado' : hasBye(ph, m) ? '' : 'Aguardando'}</span></div>${row(a, 0)}${row(b, 1)}${m.note ? `<div class="muted small" style="padding:4px 2px 0">📝 ${esc(m.note)}</div>` : ''}</div>`;
 }
 function viewMatches(ph) {
   if (ph.free) {
@@ -1879,7 +1901,7 @@ function editMatch(mid) {
   const games = m.games || [{ sets: m.sets || [], done: m.done, hist: m.hist, white: m.white }], N = games.length, rules = mRules(t, ph, m);
   const fx = fxOn(rules), ns = rules.best - 1;
   const mk = (g) => { const r0 = (g.sets && g.sets.length ? g.sets : Array.from({ length: fx ? ns : ph.cfg.sets }, () => ['', ''])).map((s) => [String(s[0]), String(s[1])]); if (fx && !g.white) while (r0.length < ns + 1) r0.push(['', '']); return r0; };
-  const st = { games: games.map(mk), g: Math.max(0, games.findIndex((g) => !g.done)), loc: m.loc || '', date: m.date || '', hist: games.map((g) => g.hist || null), white: games.map((g) => g.white || ''), pen: games.map((g) => (g.pen ? [String(g.pen[0]), String(g.pen[1])] : ['', ''])) };
+  const st = { games: games.map(mk), g: Math.max(0, games.findIndex((g) => !g.done)), loc: m.loc || '', date: m.date || '', note: m.note || '', hist: games.map((g) => g.hist || null), white: games.map((g) => g.white || ''), pen: games.map((g) => (g.pen ? [String(g.pen[0]), String(g.pen[1])] : ['', ''])) };
   st.sets = st.games[st.g];
   const a = side(ph, m, 'home'), b = side(ph, m, 'away');
   const render = () => {
@@ -1898,6 +1920,7 @@ function editMatch(mid) {
     ${ph.type === 'knockout' && penSp(t.sport) ? `<div class="sc"><span class="muted small">${penLbl(t.sport)}<div class="muted small">só se empatar</div></span><input inputmode="numeric" pattern="[0-9]*" data-pen="0" value="${esc(st.pen[st.g][0])}"><input inputmode="numeric" pattern="[0-9]*" data-pen="1" value="${esc(st.pen[st.g][1])}"></div>` : ''}
     ${decided && bothReal ? '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="shImgMatch">📤 Compartilhar imagem</button></div>' : ''}
     <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label>Data</label><input class="inp" id="mDate" type="date" data-chg="mDateChg" value="${esc(st.date)}"></div><div class="field" style="flex:1"><label>Local</label><select class="inp" id="mLoc"><option value="">—</option>${S.locations.map((l) => `<option value="${l.id}" ${st.loc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Anotação (opcional)</label><input class="inp" id="mNote" maxlength="120" placeholder="Ex.: WO, jogo parado por chuva..." value="${esc(st.note)}"></div>
     <div class="acts" style="flex-wrap:wrap"><button class="btn" style="background:#ff8a65;color:#1a0a00" data-act="mRand">ALEATÓRIO</button><button class="btn danger" data-act="mDel">EXCLUIR</button><button class="btn primary" data-act="mSave">SALVAR</button></div>${!m.kr && !m.auto ? '<div style="text-align:center;margin-top:10px"><button class="btn ghost" style="color:#ef5350" data-act="mDelMatch">Excluir partida</button></div>' : ''}`;
   };
   openModal(render, { st, mid });
@@ -1905,7 +1928,7 @@ function editMatch(mid) {
 function collectMatch(mo) {
   document.querySelectorAll('[data-set]').forEach((el) => { mo.st.sets[+el.dataset.set][+el.dataset.side] = el.value.trim(); });
   document.querySelectorAll('[data-pen]').forEach((el) => { mo.st.pen[mo.st.g][+el.dataset.pen] = el.value.trim(); });
-  const d = $('#mDate'), l = $('#mLoc'); if (d) mo.st.date = d.value; if (l) mo.st.loc = l.value;
+  const d = $('#mDate'), l = $('#mLoc'); if (d) mo.st.date = d.value; if (l) mo.st.loc = l.value; const nt = $('#mNote'); if (nt) mo.st.note = nt.value;
 }
 function downstream(ph, m) { return ph.matches.filter((x) => [x.homeRef, x.awayRef].some((r) => r && (r.w === m.id || r.l === m.id))); }
 function afterMatchSaved(t, ph, m, wasGroup, wasPhase) {
@@ -1974,7 +1997,7 @@ const A = {
     openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="shareBk">📤 Enviar backup (WhatsApp, Drive, e-mail…)</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="themeCycle">${{ dark: '🌙 Tema: escuro', light: '☀️ Tema: claro', auto: '🌓 Tema: automático' }[(S.settings && S.settings.theme) || 'dark']}</button><button data-act="stgOpen">⚙️ Esportes: regras e estatísticas</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.0</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.1</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     ensureSettings().lastBackup = Date.now(); flush();
@@ -2257,7 +2280,7 @@ const A = {
       const r2 = matchRes(m); if (r2 && r2.w === 'd') return revert('A série terminou empatada. Ajuste o placar ou use número ímpar de partidas.');
     } else { m.sets = sets; m.tb = tb || undefined; m.done = true; m.white = wh || undefined; m.pen = pen || undefined; m.hist = histOk(mo.st.hist[0]); }
     if (ko && downstream(ph, m).some((x) => x.done) && winnerOf(ph, m) !== prevW) return revert('Isso mudaria o vencedor de uma partida já disputada. Exclua o resultado seguinte primeiro.');
-    m.date = mo.st.date; m.loc = mo.st.loc;
+    m.date = mo.st.date; m.loc = mo.st.loc; m.note = (mo.st.note || '').trim().slice(0, 120) || undefined;
     if (m.games && m.games.length > 1 && !m.done) {
       save(); render(); const nx = m.games.findIndex((g) => !g.done);
       mo.st.g = nx; mo.st.sets = mo.st.games[nx]; paintModals(); return toast('Partida salva. Lance a próxima.');
@@ -2472,7 +2495,7 @@ function histHtml(h, na, nb) {
     let run = 0, last = -1, lead = 0, minL = [0, 0];
     ev.forEach((e) => { run = e === last ? run + 1 : 1; last = e; if (run > best.n) best = { n: run, s: e }; lead += e ? -1 : 1; minL[0] = Math.min(minL[0], lead); minL[1] = Math.min(minL[1], -lead); });
     const wn = fin[0] > fin[1] ? 0 : fin[1] > fin[0] ? 1 : -1;
-    const comeback = wn >= 0 && minL[wn] <= -3 ? `<div class="small" style="color:#e8a317">🔥 Virada! ${nm(wn)} chegou a perder por ${-minL[wn]} e venceu.</div>` : '';
+    const comeback = wn >= 0 && minL[wn] <= -3 ? `<div class="small" style="color:#cf8a1c">🔥 Virada! ${nm(wn)} chegou a perder por ${-minL[wn]} e venceu.</div>` : '';
     out += `<div class="hrow"><div class="small"><b>Set ${i + 1}</b> · ${esc(na)} ${fin[0]} × ${fin[1]} ${esc(nb)}</div>${pointsChart(ev, na, nb)}${comeback}</div>`;
   });
   return `<div class="hist"><div class="lbl">Histórico dos pontos</div>${out}${best.n >= 3 ? `<div class="small">⚡ Maior sequência: <b>${nm(best.s)}</b>, ${best.n} pontos seguidos</div>` : ''}<div class="muted small">● ${esc(na)} (azul) · ● ${esc(nb)} (vermelho)</div></div>`;
