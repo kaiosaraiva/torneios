@@ -1084,6 +1084,11 @@ function rivalLog(a, b, sport, all) {
 }
 function rivalSports(a, b, all) { return allSports().map((x) => x[0]).filter((n) => S.tournaments.some((t) => t.sport === n) && rivalLog(a, b, n, all).length); }
 function rivalHtml(a, b, sp, all) {
+  if (rivalLog(a, b, sp, all).length) return rivalHtml0(a, b, sp, all);
+  const card = (id, c) => (isTeamId(id) ? `<div style="text-align:center;min-width:80px">${badge(P(id), 54)}<div><b style="color:${c}">${esc(pname(id))}</b></div></div>` : fifaCard(id));
+  return `<div class="rvc" style="display:flex;align-items:center;justify-content:center;gap:4px;margin:4px 0">${card(a, '#42a5f5')}<div style="text-align:center;min-width:86px"><div style="display:flex;gap:8px;justify-content:center;align-items:baseline"><b style="font-size:38px;color:#42a5f5">0</b><span class="muted">×</span><b style="font-size:38px;color:#ef5350">0</b></div></div>${card(b, '#ef5350')}</div><div class="muted" style="text-align:center;padding:10px 0">🆕 Os jogadores nunca se enfrentaram</div>` + (all ? '' : duelHtml(a, b, sp, null));
+}
+function rivalHtml0(a, b, sp, all) {
   const LA = rivalLog(a, b, sp, all), L = LA.filter((r) => !r.x.fr), va = L.filter((r) => r.w === 'a').length, vb = L.filter((r) => r.w === 'b').length, e = L.length - va - vb;
   const pct = L.length ? Math.round(va / (va + vb || 1) * 100) : 50;
   let cur = 0, who = '';
@@ -1102,7 +1107,7 @@ function rivalHtml(a, b, sp, all) {
     + (chart ? `<div class="hrow"><div class="muted small">Vantagem ao longo do tempo</div>${chart}</div>` : '') + (all ? '' : duelHtml(a, b, sp, null)) + `<div class="hrow"><b>Todas as partidas</b></div>${rows}`;
 }
 function rivalOpen(a, b, sp, all) {
-  openModal(() => { const sps = rivalSports(a, b, all), cur = sps.includes(sp) ? sp : sps[0] || sp, m = topModal(); m.sp = cur; return `${xbtn}<h2>${all ? '📜 HISTÓRICO DO CONFRONTO' : '⚔️ RIVALIDADE'}</h2>${sps.length > 1 ? `<div class="chips" style="justify-content:center;margin-bottom:8px">${sps.map((n) => `<button class="chip ${n === cur ? 'on' : ''}" style="border:0;color:var(--text)" data-act="rivalSp" data-sp="${esc(n)}">${sportIcon(n)} ${esc(n)}</button>`).join('')}</div>` : `<div class="muted small" style="text-align:center">${sportIcon(cur)} ${esc(cur)}</div>`}${rivalHtml(a, b, cur, all)}`; }, { cls: 'wide', rv: [a, b], sp, all });
+  openModal(() => { let sps = rivalSports(a, b, all); if (!sps.length) { const own = allSports().map((x) => x[0]).filter((n) => [a, b].some((id) => gameLog(n, all).some((x) => inSide(x.a, id) || inSide(x.b, id)))); sps = own.length ? own : [sp]; } const cur = sps.includes(sp) ? sp : sps[0] || sp, m = topModal(); m.sp = cur; return `${xbtn}<h2>${all ? '📜 HISTÓRICO DO CONFRONTO' : '⚔️ RIVALIDADE'}</h2>${sps.length > 1 ? `<div class="chips" style="justify-content:center;margin-bottom:8px">${sps.map((n) => `<button class="chip ${n === cur ? 'on' : ''}" style="border:0;color:var(--text)" data-act="rivalSp" data-sp="${esc(n)}">${sportIcon(n)} ${esc(n)}</button>`).join('')}</div>` : `<div class="muted small" style="text-align:center">${sportIcon(cur)} ${esc(cur)}</div>`}${rivalHtml(a, b, cur, all)}`; }, { cls: 'wide', rv: [a, b], sp, all });
 }
 /* ----- Mano a mano ----- */
 function duelStats(id, sp, tid) {
@@ -2054,8 +2059,8 @@ const A = {
   selImg() { imgSelecao(); },
   rivalGo() {
     const a = $('#rvA').value, b = $('#rvB').value; if (!a || !b || a === b) return toast('Escolha dois jogadores diferentes.');
-    const sps = rivalSports(a, b); if (!sps.length) return toast('Esses dois ainda não se enfrentaram em torneios individuais.');
-    closeModal(); rivalOpen(a, b, sps[0]);
+    const sps = rivalSports(a, b), own = allSports().map((x) => x[0]).filter((n) => [a, b].some((id) => gameLog(n).some((x) => inSide(x.a, id) || inSide(x.b, id))));
+    closeModal(); rivalOpen(a, b, (sps.length ? sps : own)[0] || 'Tênis de mesa');
   },
   themeCycle() { const st = ensureSettings(), o = ['dark', 'light', 'auto']; st.theme = o[(o.indexOf(st.theme || 'dark') + 1) % 3]; applyTheme(); save(); paintModals(); },
   homeMenu() {
