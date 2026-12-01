@@ -172,6 +172,7 @@ select.inp{background:var(--card);padding:10px 8px}
 .lvrow{display:flex;flex-direction:column;gap:12px}.lvmain{flex:1;min-width:0}
 @media(min-width:760px){.lvrow{flex-direction:row;align-items:flex-start}.lvrow .fc{order:2;width:250px;flex:none;position:sticky;top:70px}}
 .fc{margin:0 auto}.fifa{position:relative;width:230px;margin:0 auto;padding:16px 14px 18px;border-radius:18px 18px 46px 46px;background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--tx);text-align:center;box-shadow:0 6px 18px #0006;border:3px solid #ffffff60;overflow:hidden}
+.rvc .fc{zoom:.6}.rvc .fc>:not(.fifa){display:none}@media(max-width:520px){.rvc .fc{zoom:.46}}
 .fifa.sp{border-color:#fde68a;box-shadow:0 0 22px #a855f799,0 6px 18px #0008}
 .fifa.sh::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffffff55 50%,transparent 65%);transform:translateX(-100%);animation:fshine 3.2s infinite}
 @keyframes fshine{to{transform:translateX(100%)}}
@@ -1094,7 +1095,8 @@ function rivalHtml(a, b, sp, all) {
   const W = 560, H = 150, X = (i) => (L.length === 1 ? W / 2 : 30 + (i / (L.length - 1)) * (W - 60)), Y = (v) => H / 2 - (v / mx) * (H / 2 - 22);
   const chart = L.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="20" x2="${W - 20}" y1="${H / 2}" y2="${H / 2}" stroke="currentColor" opacity=".25"/><polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="${pts.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${pts.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${L[i].w === 'a' ? '#42a5f5' : L[i].w === 'b' ? '#ef5350' : '#9b9ba3'}"/>`).join('')}<text x="22" y="14" font-size="11" fill="currentColor" opacity=".7">▲ ${esc(pname(a))} na frente</text><text x="22" y="${H - 6}" font-size="11" fill="currentColor" opacity=".7">▼ ${esc(pname(b))} na frente</text></svg>` : '';
   const rows = LA.slice().reverse().map((r) => `<div class="hrow" style="display:flex;gap:8px;align-items:center"><span style="width:20px;text-align:center">${r.w === 'a' ? '🔵' : r.w === 'b' ? '🔴' : '⚪'}</span><div class="grow"><b>${r.pa} × ${r.pb}</b>${r.x.fr ? ' <span class="chip" style="font-size:11px;padding:1px 8px">🤝 amistoso</span>' : ''}${r.pen ? ` <span class="pen">(${r.pen[0]}×${r.pen[1]} pên.)</span>` : ''}<div class="muted small">${esc(r.x.t.name)}${r.x.date ? ' · ' + fmtDate(r.x.date) : ''}</div>${r.x.m.note ? `<div class="muted small">📝 ${esc(r.x.m.note)}</div>` : ''}</div></div>`).join('');
-  return `<div style="display:flex;align-items:center;justify-content:space-around;gap:6px;text-align:center;margin:4px 0">${[[a, va, '#42a5f5'], [b, vb, '#ef5350']].map(([id, v, c], i) => `<div style="flex:1">${badge(P(id), 54)}<div><b>${esc(pname(id))}</b></div><div style="font-size:34px;font-weight:800;color:${c}">${v}</div></div>${i ? '' : `<div class="muted">×<div class="small">${e ? e + ' empate' + (e > 1 ? 's' : '') : ''}</div></div>`}`).join('')}</div>`
+  const card = (id, c) => (isTeamId(id) ? `<div style="text-align:center;min-width:80px">${badge(P(id), 54)}<div><b style="color:${c}">${esc(pname(id))}</b></div></div>` : fifaCard(id));
+  return `<div class="rvc" style="display:flex;align-items:center;justify-content:center;gap:4px;margin:4px 0">${card(a, '#42a5f5')}<div style="text-align:center;min-width:86px"><div style="display:flex;gap:8px;justify-content:center;align-items:baseline"><b style="font-size:38px;color:#42a5f5">${va}</b><span class="muted">×</span><b style="font-size:38px;color:#ef5350">${vb}</b></div><div class="muted small">${e ? e + ' empate' + (e > 1 ? 's' : '') : ''}</div></div>${card(b, '#ef5350')}</div>`
     + `<div style="display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0"><div style="width:${pct}%;background:#42a5f5"></div><div style="flex:1;background:#ef5350"></div></div><div class="muted small" style="text-align:center">${L.length} partida${L.length === 1 ? '' : 's'} entre os dois${LA.length > L.length ? ' · ' + (LA.length - L.length) + ' amistoso' + (LA.length - L.length > 1 ? 's' : '') + ' fora do placar' : ''}</div>`
     + (cur >= 2 ? `<div class="hrow" style="text-align:center">🔥 <b>${esc(pname(who === 'a' ? a : b))}</b> venceu os últimos ${cur} confrontos</div>` : '') + bg(ba, a) + bg(bb, b)
     + (chart ? `<div class="hrow"><div class="muted small">Vantagem ao longo do tempo</div>${chart}</div>` : '') + (all ? '' : duelHtml(a, b, sp, null)) + `<div class="hrow"><b>Todas as partidas</b></div>${rows}`;
@@ -1456,6 +1458,34 @@ function rankList(title, rows, key, asc, skip0) {
   const arr = rows.slice().sort((a, b) => (asc ? a[key] - b[key] : b[key] - a[key]) || pname(a.id).localeCompare(pname(b.id), 'pt-BR')).slice(0, 10);
   return `<div class="card rank"><h3 style="color:var(--accent);text-align:center">${title}</h3>${arr.map((r, i) => `<div class="row"><span class="n">${i + 1}</span>${badge(P(r.id), 30)}<div class="grow nm">${esc(pname(r.id))}</div><b>${fmtA(r[key])}</b></div>`).join('')}</div>`;
 }
+/* ----- Nota do jogador no torneio ----- */
+const NOTA_BASE = 6, NOTA_K = 2, NOTA_MIN = 3;
+const noteEligible = (t) => { if (!t || t.free || t.mode === 'team' || ['Vôlei', 'Futevôlei'].includes(t.sport)) return false; const r = tRules(t); return r.type === 'points' && r.best > 1; };
+const notaColor = (v) => (v < 5 ? ['#e53935', '#fff'] : v < 6 ? ['#ff7043', '#1a0a00'] : v < 7 ? ['#fdd835', '#1a1300'] : v < 8 ? ['#9ccc65', '#0f1f00'] : v < 9.5 ? ['#43a047', '#fff'] : ['#1e88e5', '#fff']);
+const f1 = (v) => v.toFixed(1).replace('.', ','), fs1 = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',');
+function notaCalc(t, phs) {
+  const R = {}, q = (id) => (R[id] = R[id] || { id, n: 0, v: 0, res: 0, st: 0, pt: 0, tb: 0, pf: 0, pa: 0 });
+  phs.forEach((ph) => ph.matches.forEach((m) => {
+    const a = side(ph, m, 'home'), b = side(ph, m, 'away'); if (!isReal(a) || !isReal(b)) return;
+    (m.games || [m]).forEach((g) => {
+      const r = matchRes1(g); if (!r) return;
+      [[a, r.hs, r.as, r.hp, r.ap, 'h'], [b, r.as, r.hs, r.ap, r.hp, 'a']].forEach(([id, ms, os, mp, op, sd]) => {
+        const o = q(id), win = r.w === sd, draw = r.w === 'd', res = draw ? 0 : win ? 1.5 : -1.5, ts = ms + os, sets = ts ? ((ms - os) / ts) * 1.0 : 0, tp = mp + op, pts = tp ? Math.max(-1.5, Math.min(1.5, (mp / tp - 0.5) * 4)) : 0, tb = win && r.tb ? 0.3 : 0;
+        o.n++; if (win) o.v++; o.res += res; o.st += sets; o.pt += pts; o.tb += tb; o.pf += mp; o.pa += op;
+      });
+    });
+  }));
+  return Object.values(R).filter((o) => o.n >= NOTA_MIN).map((o) => { const d = o.n + NOTA_K, raw = NOTA_BASE + (o.res + o.st + o.pt + o.tb) / d; return { ...o, raw, nota: Math.max(1, Math.min(10, raw)), c: { res: o.res / d, st: o.st / d, pt: o.pt / d, tb: o.tb / d } }; }).sort((x, y) => y.raw - x.raw || y.v - x.v || (y.pf - y.pa) - (x.pf - x.pa));
+}
+function notasBlock(t, phs) {
+  const L = notaCalc(t, phs);
+  const info = '<div class="muted small" style="margin-top:8px">Cada partida começa em 6,0: vitória ou derrota ±1,5, sets até ±1,0, parcela de pontos até ±1,5 e vitória no tie-break +0,3. A nota é a média das partidas, puxada para 6,0 quando há poucos jogos. Aparece a partir de 3 jogos.</div>';
+  if (!L.length) return `<div class="card"><b>⭐ Nota dos jogadores</b><div class="muted small" style="margin-top:6px">As notas aparecem a partir de 3 jogos por jogador.</div>${info}</div>`;
+  const chip = (v) => { const [bg, fg] = notaColor(v); return `<b style="background:${bg};color:${fg};border-radius:10px;padding:4px 10px;font-size:17px;min-width:48px;text-align:center;display:inline-block">${f1(v)}</b>`; };
+  const top = L[0];
+  return `<div class="card"><b>⭐ Nota dos jogadores</b><div class="hrow" style="display:flex;align-items:center;gap:10px;margin-top:8px">${badge(P(top.id), 44)}<div class="grow" style="flex:1"><div class="muted small">⭐ Craque do torneio</div><b style="font-size:17px">${esc(pname(top.id))}</b></div>${chip(top.nota)}</div>`
+    + L.map((o) => `<div class="hrow" style="display:flex;align-items:center;gap:10px">${badge(P(o.id), 28)}<div class="grow" style="min-width:0;flex:1"><b>${esc(pname(o.id))}</b><div class="muted small">resultado ${fs1(o.c.res)} · sets ${fs1(o.c.st)} · pontos ${fs1(o.c.pt)} · tie-break ${fs1(o.c.tb)} · ${o.n} jogo${o.n > 1 ? 's' : ''}</div></div>${chip(o.nota)}</div>`).join('') + info + '</div>';
+}
 function statsBlock(phs) {
   const rows = playerAgg(phs);
   if (!rows.length) return '<div class="empty"><div class="big">📊</div><p>As estatísticas aparecem depois que houver partidas com resultado.</p></div>';
@@ -1467,8 +1497,9 @@ function statsBlock(phs) {
     if (hoopS(t0.sport)) return `<div class="grid2">${rankList('Vitórias', rows, 'v')}${rankList('Pontos marcados', rows, 'pf')}${rankList('Pontos sofridos', rows, 'pa', true)}${rankList('🏀 Cestinhas (contador)', er, 'gols', false, true)}${rankList('🎯 Bolas de 3', er, 'tres', false, true)}${rankList('🅰️ Assistências', er, 'ast', false, true)}</div>`;
     return `<div class="grid2">${rankList('Vitórias', rows, 'v')}${rankList('Gols marcados', rows, 'pf')}${rankList('Gols sofridos', rows, 'pa', true)}${rankList('⚽ Artilharia (contador)', er, 'gols', false, true)}${rankList('🅰️ Assistências', er, 'ast', false, true)}${rankList('🟨 Cartões amarelos', er, 'am', false, true)}${rankList('🟥 Cartões vermelhos', er, 'vm', false, true)}</div>`;
   }
+  const nb = t0 && noteEligible(t0) ? notasBlock(t0, phs) : '';
   const ra = rows.map((r) => ({ ...r, mm: avgS(r.pf, r.sw + r.sl), ms: avgS(r.pa, r.sw + r.sl) })).filter((r) => r.sw + r.sl > 0);
-  return `<div class="grid2">${rankList('Sets ganhados', rows, 'sw')}${rankList('Sets perdidos', rows, 'sl', true)}${rankList('Vitórias', rows, 'v')}${rankList('Pontos marcados', rows, 'pf')}${rankList('Média de pontos marcados por set', ra, 'mm', false, true)}${rankList('Média de pontos sofridos por set (menor é melhor)', ra, 'ms', true, true)}</div>`;
+  return nb + `<div class="grid2">${rankList('Sets ganhados', rows, 'sw')}${rankList('Sets perdidos', rows, 'sl', true)}${rankList('Vitórias', rows, 'v')}${rankList('Pontos marcados', rows, 'pf')}${rankList('Média de pontos marcados por set', ra, 'mm', false, true)}${rankList('Média de pontos sofridos por set (menor é melhor)', ra, 'ms', true, true)}</div>`;
 }
 
 /* ----- Fase ----- */
@@ -1944,7 +1975,7 @@ function editMatch(mid) {
     ${ph.type === 'knockout' && penSp(t.sport) ? `<div class="sc"><span class="muted small">${penLbl(t.sport)}<div class="muted small">só se empatar</div></span><input inputmode="numeric" pattern="[0-9]*" data-pen="0" value="${esc(st.pen[st.g][0])}"><input inputmode="numeric" pattern="[0-9]*" data-pen="1" value="${esc(st.pen[st.g][1])}"></div>` : ''}
     ${decided && bothReal ? '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="shImgMatch">📤 Compartilhar imagem</button></div>' : ''}
     ${bothReal ? (rivalSports(a, b, true).length ? '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="mHist">📜 Histórico do confronto</button></div>' : '<div class="muted small" style="text-align:center;margin:8px 0">🆕 É a primeira vez que eles se enfrentam</div>') + '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="mDuel">⚖️ Mano a mano</button></div>' : ''}
-    <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label>Data</label><input class="inp" id="mDate" type="date" data-chg="mDateChg" value="${esc(st.date)}"></div><div class="field" style="flex:1"><label>Local</label><select class="inp" id="mLoc"><option value="">—</option>${S.locations.map((l) => `<option value="${l.id}" ${st.loc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div></div>
+    <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label>Data</label><input class="inp" id="mDate" type="date" data-chg="mDateChg" value="${esc(st.date)}"></div><div class="field" style="flex:1"><label>Local</label><select class="inp" id="mLoc" data-chg="mLocChg"><option value="">—</option>${S.locations.map((l) => `<option value="${l.id}" ${st.loc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div></div>
     <div class="field"><label>Anotação (opcional)</label><input class="inp" id="mNote" maxlength="120" placeholder="Ex.: WO, jogo parado por chuva..." value="${esc(st.note)}"></div>
     <div class="acts" style="flex-wrap:wrap"><button class="btn" style="background:#ff8a65;color:#1a0a00" data-act="mRand">ALEATÓRIO</button><button class="btn danger" data-act="mDel">EXCLUIR</button><button class="btn primary" data-act="mSave">SALVAR</button></div>${!m.kr && !m.auto ? '<div style="text-align:center;margin-top:10px"><button class="btn ghost" style="color:#ef5350" data-act="mDelMatch">Excluir partida</button></div>' : ''}`;
   };
@@ -1975,6 +2006,13 @@ function promotionDialog(t, ph) {
 const topModal = () => modals[modals.length - 1];
 const A = {
   closeModal() { closeModal(); },
+  lcApply(d) {
+    const dm = topModal(), [, ph] = findTP(ui.phid), i = ph.matches.findIndex((x) => x.id === dm.lcM), v = dm.lcV, cur = ph.matches[i];
+    const list = d.k === 'one' ? [cur] : d.k === 'round' ? ph.matches.filter((x) => x.round === cur.round) : d.k === 'next' ? ph.matches.slice(i) : ph.matches;
+    const had = list.filter((x) => x.id !== dm.lcM && x.loc && x.loc !== v).length;
+    const go = () => { list.forEach((x) => { x.loc = v; }); save(); while (modals.length && !modals[modals.length - 1].mid) modals.pop(); const mo = topModal(); if (mo) mo.st.loc = v; paintModals(); render(); toast(list.length > 1 ? `Local aplicado em ${list.length} partidas.` : 'Local salvo.'); };
+    if (had) confirmBox(`${had} partida${had > 1 ? 's já têm' : ' já tem'} local. Substituir também?`, 'Substituir', go, false); else go();
+  },
   dtApply(d) {
     const dm = topModal(), [, ph] = findTP(ui.phid), i = ph.matches.findIndex((x) => x.id === dm.dtM), v = dm.dtV;
     const list = d.k === 'one' ? [ph.matches[i]] : d.k === 'next' ? ph.matches.slice(i) : ph.matches;
@@ -2024,7 +2062,7 @@ const A = {
     openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="shareBk">📤 Enviar backup (WhatsApp, Drive, e-mail…)</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="themeCycle">${{ dark: '🌙 Tema: escuro', light: '☀️ Tema: claro', auto: '🌓 Tema: automático' }[(S.settings && S.settings.theme) || 'dark']}</button><button data-act="stgOpen">⚙️ Esportes: regras e estatísticas</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.2</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.3</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     ensureSettings().lastBackup = Date.now(); flush();
@@ -2398,8 +2436,14 @@ function mkPlayer(name) {
 const C = {
   rcSport(el) { const st = topModal().st; st.sport = el.value; paintModals(); },
   rcSize(el) { const st = topModal().st; st.size = +el.value; st.teams = null; paintModals(); },
+  mLocChg(el) {
+    const mo = topModal(); if (!mo || !mo.mid) return; collectMatch(mo); mo.st.loc = el.value; if (!el.value) return;
+    const [, ph] = findTP(ui.phid), m = ph.matches.find((x) => x.id === mo.mid), v = el.value, L = S.locations.find((l) => l.id === v);
+    if (ph.matches.length < 2) return;
+    openModal(() => `${xbtn}<h2>LOCAL: ${esc(L ? L.name : '')}</h2><p style="text-align:center">Aplicar este local em quais partidas?</p><div class="menu"><button data-act="lcApply" data-k="one">📍 Só esta partida</button><button data-act="lcApply" data-k="round">🔁 Toda a rodada</button><button data-act="lcApply" data-k="next">⏭ Esta e as seguintes</button><button data-act="lcApply" data-k="all">🗓 Todas as partidas</button></div>`, { lcM: m.id, lcV: v });
+  },
   mDateChg(el) {
-    const mo = topModal(); if (!mo || !mo.mid) return; mo.st.date = el.value; if (!el.value) return;
+    const mo = topModal(); if (!mo || !mo.mid) return; collectMatch(mo); mo.st.date = el.value; if (!el.value) return;
     const [, ph] = findTP(ui.phid), m = ph.matches.find((x) => x.id === mo.mid), v = el.value;
     if (ph.matches.length < 2) { m.date = v; save(); render(); return; }
     openModal(() => `${xbtn}<h2>DATA ${esc(fmtDate(v))}</h2><p style="text-align:center">Aplicar esta data em quais partidas?</p><div class="menu"><button data-act="dtApply" data-k="one">📅 Só esta partida</button><button data-act="dtApply" data-k="next">⏭ Esta e as seguintes</button><button data-act="dtApply" data-k="all">🗓 Todas as partidas</button></div>`, { dtM: m.id, dtV: v });
