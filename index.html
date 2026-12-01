@@ -1021,13 +1021,13 @@ const toggle = (act, on, extra = '') => `<button class="toggle ${on ? 'on' : ''}
 
 /* ----- Início ----- */
 /* ----- Hall da fama e recordes ----- */
-function gameLog(sport) {
+function gameLog(sport, all) {
   const L = [];
   S.tournaments.slice().sort((a, b) => (a.created || 0) - (b.created || 0)).forEach((t) => {
-    if (t.count === false || t.sport !== sport) return;
+    if ((t.count === false && !all) || t.sport !== sport) return;
     t.phases.forEach((ph) => ph.matches.forEach((m) => {
       const a = side(ph, m, 'home'), b = side(ph, m, 'away'); if (!isReal(a) || !isReal(b)) return;
-      (m.games || [m]).forEach((g) => { const r = matchRes1(g); if (r) L.push({ t, ph, m, g, a, b, r, date: m.date || '' }); });
+      (m.games || [m]).forEach((g) => { const r = matchRes1(g); if (r) L.push({ t, ph, m, g, a, b, r, date: m.date || '', fr: t.count === false }); });
     }));
   });
   return L;
@@ -1075,15 +1075,15 @@ function viewRecords() {
   return `<div class="grid2">${hofHtml}${cards}</div>`;
 }
 /* ----- Rivalidade ----- */
-function rivalLog(a, b, sport) {
-  return gameLog(sport).filter((x) => x.t.mode !== 'team' && ((x.a === a && x.b === b) || (x.a === b && x.b === a))).map((x) => {
+function rivalLog(a, b, sport, all) {
+  return gameLog(sport, all).filter((x) => (all || x.t.mode !== 'team') && ((x.a === a && x.b === b) || (x.a === b && x.b === a))).map((x) => {
     const sw = x.a === a, w = x.r.w === 'd' ? 'd' : (x.r.w === 'h') === sw ? 'a' : 'b';
     return { x, w, pa: sw ? x.r.hp : x.r.ap, pb: sw ? x.r.ap : x.r.hp, sa: sw ? x.r.hs : x.r.as, sb: sw ? x.r.as : x.r.hs, pen: x.r.pen ? (sw ? x.r.pen : [x.r.pen[1], x.r.pen[0]]) : null };
   });
 }
-function rivalSports(a, b) { return allSports().map((x) => x[0]).filter((n) => S.tournaments.some((t) => t.sport === n) && rivalLog(a, b, n).length); }
-function rivalHtml(a, b, sp) {
-  const L = rivalLog(a, b, sp), va = L.filter((r) => r.w === 'a').length, vb = L.filter((r) => r.w === 'b').length, e = L.length - va - vb;
+function rivalSports(a, b, all) { return allSports().map((x) => x[0]).filter((n) => S.tournaments.some((t) => t.sport === n) && rivalLog(a, b, n, all).length); }
+function rivalHtml(a, b, sp, all) {
+  const LA = rivalLog(a, b, sp, all), L = LA.filter((r) => !r.x.fr), va = L.filter((r) => r.w === 'a').length, vb = L.filter((r) => r.w === 'b').length, e = L.length - va - vb;
   const pct = L.length ? Math.round(va / (va + vb || 1) * 100) : 50;
   let cur = 0, who = '';
   for (let i = L.length - 1; i >= 0; i--) { const w = L[i].w; if (w === 'd') break; if (!who) who = w; if (w === who) cur++; else break; }
@@ -1093,14 +1093,38 @@ function rivalHtml(a, b, sp) {
   let run = 0; const pts = L.map((r) => (run += r.w === 'a' ? 1 : r.w === 'b' ? -1 : 0)), mx = Math.max(1, ...pts.map(Math.abs));
   const W = 560, H = 150, X = (i) => (L.length === 1 ? W / 2 : 30 + (i / (L.length - 1)) * (W - 60)), Y = (v) => H / 2 - (v / mx) * (H / 2 - 22);
   const chart = L.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="20" x2="${W - 20}" y1="${H / 2}" y2="${H / 2}" stroke="currentColor" opacity=".25"/><polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="${pts.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>${pts.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${L[i].w === 'a' ? '#42a5f5' : L[i].w === 'b' ? '#ef5350' : '#9b9ba3'}"/>`).join('')}<text x="22" y="14" font-size="11" fill="currentColor" opacity=".7">▲ ${esc(pname(a))} na frente</text><text x="22" y="${H - 6}" font-size="11" fill="currentColor" opacity=".7">▼ ${esc(pname(b))} na frente</text></svg>` : '';
-  const rows = L.slice().reverse().map((r) => `<div class="hrow" style="display:flex;gap:8px;align-items:center"><span style="width:20px;text-align:center">${r.w === 'a' ? '🔵' : r.w === 'b' ? '🔴' : '⚪'}</span><div class="grow"><b>${r.pa} × ${r.pb}</b>${r.pen ? ` <span class="pen">(${r.pen[0]}×${r.pen[1]} pên.)</span>` : ''}<div class="muted small">${esc(r.x.t.name)}${r.x.date ? ' · ' + fmtDate(r.x.date) : ''}</div>${r.x.m.note ? `<div class="muted small">📝 ${esc(r.x.m.note)}</div>` : ''}</div></div>`).join('');
+  const rows = LA.slice().reverse().map((r) => `<div class="hrow" style="display:flex;gap:8px;align-items:center"><span style="width:20px;text-align:center">${r.w === 'a' ? '🔵' : r.w === 'b' ? '🔴' : '⚪'}</span><div class="grow"><b>${r.pa} × ${r.pb}</b>${r.x.fr ? ' <span class="chip" style="font-size:11px;padding:1px 8px">🤝 amistoso</span>' : ''}${r.pen ? ` <span class="pen">(${r.pen[0]}×${r.pen[1]} pên.)</span>` : ''}<div class="muted small">${esc(r.x.t.name)}${r.x.date ? ' · ' + fmtDate(r.x.date) : ''}</div>${r.x.m.note ? `<div class="muted small">📝 ${esc(r.x.m.note)}</div>` : ''}</div></div>`).join('');
   return `<div style="display:flex;align-items:center;justify-content:space-around;gap:6px;text-align:center;margin:4px 0">${[[a, va, '#42a5f5'], [b, vb, '#ef5350']].map(([id, v, c], i) => `<div style="flex:1">${badge(P(id), 54)}<div><b>${esc(pname(id))}</b></div><div style="font-size:34px;font-weight:800;color:${c}">${v}</div></div>${i ? '' : `<div class="muted">×<div class="small">${e ? e + ' empate' + (e > 1 ? 's' : '') : ''}</div></div>`}`).join('')}</div>`
-    + `<div style="display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0"><div style="width:${pct}%;background:#42a5f5"></div><div style="flex:1;background:#ef5350"></div></div><div class="muted small" style="text-align:center">${L.length} partida${L.length > 1 ? 's' : ''} entre os dois</div>`
+    + `<div style="display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0"><div style="width:${pct}%;background:#42a5f5"></div><div style="flex:1;background:#ef5350"></div></div><div class="muted small" style="text-align:center">${L.length} partida${L.length === 1 ? '' : 's'} entre os dois${LA.length > L.length ? ' · ' + (LA.length - L.length) + ' amistoso' + (LA.length - L.length > 1 ? 's' : '') + ' fora do placar' : ''}</div>`
     + (cur >= 2 ? `<div class="hrow" style="text-align:center">🔥 <b>${esc(pname(who === 'a' ? a : b))}</b> venceu os últimos ${cur} confrontos</div>` : '') + bg(ba, a) + bg(bb, b)
-    + (chart ? `<div class="hrow"><div class="muted small">Vantagem ao longo do tempo</div>${chart}</div>` : '') + `<div class="hrow"><b>Todas as partidas</b></div>${rows}`;
+    + (chart ? `<div class="hrow"><div class="muted small">Vantagem ao longo do tempo</div>${chart}</div>` : '') + (all ? '' : duelHtml(a, b, sp, null)) + `<div class="hrow"><b>Todas as partidas</b></div>${rows}`;
 }
-function rivalOpen(a, b, sp) {
-  openModal(() => { const sps = rivalSports(a, b), cur = sps.includes(sp) ? sp : sps[0] || sp, m = topModal(); m.sp = cur; return `${xbtn}<h2>⚔️ RIVALIDADE</h2>${sps.length > 1 ? `<div class="chips" style="justify-content:center;margin-bottom:8px">${sps.map((n) => `<button class="chip ${n === cur ? 'on' : ''}" style="border:0;color:var(--text)" data-act="rivalSp" data-sp="${esc(n)}">${sportIcon(n)} ${esc(n)}</button>`).join('')}</div>` : `<div class="muted small" style="text-align:center">${sportIcon(cur)} ${esc(cur)}</div>`}${rivalHtml(a, b, cur)}`; }, { cls: 'wide', rv: [a, b], sp });
+function rivalOpen(a, b, sp, all) {
+  openModal(() => { const sps = rivalSports(a, b, all), cur = sps.includes(sp) ? sp : sps[0] || sp, m = topModal(); m.sp = cur; return `${xbtn}<h2>${all ? '📜 HISTÓRICO DO CONFRONTO' : '⚔️ RIVALIDADE'}</h2>${sps.length > 1 ? `<div class="chips" style="justify-content:center;margin-bottom:8px">${sps.map((n) => `<button class="chip ${n === cur ? 'on' : ''}" style="border:0;color:var(--text)" data-act="rivalSp" data-sp="${esc(n)}">${sportIcon(n)} ${esc(n)}</button>`).join('')}</div>` : `<div class="muted small" style="text-align:center">${sportIcon(cur)} ${esc(cur)}</div>`}${rivalHtml(a, b, cur, all)}`; }, { cls: 'wide', rv: [a, b], sp, all });
+}
+/* ----- Mano a mano ----- */
+function duelStats(id, sp, tid) {
+  const q = { j: 0, v: 0, e: 0, tb: 0, sw: 0, pf: 0, streak: 0 }; let cur = 0;
+  gameLog(sp, !!tid).forEach((x) => {
+    if (tid && x.t.id !== tid) return;
+    const ha = inSide(x.a, id), hb = inSide(x.b, id); if (!ha && !hb) return;
+    const w = x.r.w, win = w === (ha ? 'h' : 'a'); q.j++;
+    if (w === 'd') q.e++; else if (win) { q.v++; if (x.r.tb) q.tb++; }
+    q.sw += ha ? x.r.hs : x.r.as; q.pf += ha ? x.r.hp : x.r.ap;
+    if (tid || x.t.mode !== 'team') { if (win) { cur++; q.streak = Math.max(q.streak, cur); } else cur = 0; }
+  });
+  q.apr = q.j ? Math.round(((q.v + q.e / 2) / q.j) * 100) : 0; return q;
+}
+function duelHtml(a, b, sp, tid) {
+  const A = duelStats(a, sp, tid), B = duelStats(b, sp, tid), t = tid ? S.tournaments.find((x) => x.id === tid) : null, r = t ? tRules(t) : rulesOf(sp), pts = r.type === 'points', sets = pts && r.best > 1;
+  const row = (lb, x, y, f = (v) => v) => { const tot = x + y, pa = tot ? Math.round((x / tot) * 100) : 50; return `<div class="hrow" style="padding:6px 0"><div class="muted small" style="text-align:center">${lb}</div><div style="display:flex;align-items:center;gap:8px"><b style="min-width:46px;text-align:right;color:#42a5f5;${x > y ? 'font-size:17px' : ''}">${f(x)}</b><div style="flex:1;display:flex;height:8px;border-radius:5px;overflow:hidden;background:#9b9ba355"><div style="width:${tot ? pa : 0}%;background:#42a5f5"></div><div style="width:${tot ? 100 - pa : 0}%;margin-left:auto;background:#ef5350"></div></div><b style="min-width:46px;color:#ef5350;${y > x ? 'font-size:17px' : ''}">${f(y)}</b></div></div>`; };
+  return `<div class="hrow"><b>⚖️ Mano a mano</b>${tid ? '' : '<div class="muted small">Estatísticas gerais de cada um neste esporte.</div>'}</div><div style="display:flex;justify-content:space-around;text-align:center;margin:6px 0">${[[a, '#42a5f5'], [b, '#ef5350']].map(([id, c]) => `<div style="flex:1">${badge(P(id), 44)}<div><b style="color:${c}">${esc(pname(id))}</b></div></div>`).join('')}</div>`
+    + (A.j + B.j === 0 ? '<div class="muted small" style="text-align:center;margin-bottom:6px">Ainda sem jogos' + (tid ? ' neste torneio' : '') + '.</div>' : '')
+    + row('Jogos', A.j, B.j) + row('Vitórias', A.v, B.v) + (sets || A.tb || B.tb ? row('Vitórias no tie-break', A.tb, B.tb) : '') + row('Aproveitamento', A.apr, B.apr, (v) => v + '%')
+    + (sets ? row('Sets ganhos', A.sw, B.sw) : '') + (r.type === 'points' ? row('Pontos marcados', A.pf, B.pf) : r.type === 'time' ? row('Gols marcados', A.pf, B.pf) : '') + row('Maior sequência de vitórias', A.streak, B.streak);
+}
+function duelOpen(a, b, t) {
+  openModal(() => `${xbtn}<h2>⚖️ MANO A MANO</h2><div class="muted small" style="text-align:center;margin-bottom:6px">${sportIcon(t.sport)} ${esc(t.name)} · números deste torneio</div>${duelHtml(a, b, t.sport, t.id)}<div class="acts"><button class="btn" data-act="closeModal">Fechar</button></div>`, { cls: 'wide' });
 }
 function rivalPick() {
   const pl = S.players.slice().sort(byName), opt = (v) => pl.map((p) => `<option value="${p.id}" ${p.id === v ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
@@ -1919,6 +1943,7 @@ function editMatch(mid) {
     ${extra}
     ${ph.type === 'knockout' && penSp(t.sport) ? `<div class="sc"><span class="muted small">${penLbl(t.sport)}<div class="muted small">só se empatar</div></span><input inputmode="numeric" pattern="[0-9]*" data-pen="0" value="${esc(st.pen[st.g][0])}"><input inputmode="numeric" pattern="[0-9]*" data-pen="1" value="${esc(st.pen[st.g][1])}"></div>` : ''}
     ${decided && bothReal ? '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="shImgMatch">📤 Compartilhar imagem</button></div>' : ''}
+    ${bothReal ? (rivalSports(a, b, true).length ? '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="mHist">📜 Histórico do confronto</button></div>' : '<div class="muted small" style="text-align:center;margin:8px 0">🆕 É a primeira vez que eles se enfrentam</div>') + '<div style="text-align:center;margin:6px 0"><button class="btn ghost" data-act="mDuel">⚖️ Mano a mano</button></div>' : ''}
     <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label>Data</label><input class="inp" id="mDate" type="date" data-chg="mDateChg" value="${esc(st.date)}"></div><div class="field" style="flex:1"><label>Local</label><select class="inp" id="mLoc"><option value="">—</option>${S.locations.map((l) => `<option value="${l.id}" ${st.loc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div></div>
     <div class="field"><label>Anotação (opcional)</label><input class="inp" id="mNote" maxlength="120" placeholder="Ex.: WO, jogo parado por chuva..." value="${esc(st.note)}"></div>
     <div class="acts" style="flex-wrap:wrap"><button class="btn" style="background:#ff8a65;color:#1a0a00" data-act="mRand">ALEATÓRIO</button><button class="btn danger" data-act="mDel">EXCLUIR</button><button class="btn primary" data-act="mSave">SALVAR</button></div>${!m.kr && !m.auto ? '<div style="text-align:center;margin-top:10px"><button class="btn ghost" style="color:#ef5350" data-act="mDelMatch">Excluir partida</button></div>' : ''}`;
@@ -1982,7 +2007,9 @@ const A = {
     setUi({ view: 'phase', tid: t.id, phid: ph.id, ptab: 'partidas' }, true); toast('Rachão criado! Boa diversão.');
   },
   rival(d) { rivalOpen(d.a, d.b, d.sp); },
-  rivalSp(d) { const m = topModal(); m.sp = d.sp; const [a, b] = m.rv; modals.pop(); rivalOpen(a, b, d.sp); },
+  rivalSp(d) { const m = topModal(); m.sp = d.sp; const [a, b] = m.rv, al = m.all; modals.pop(); rivalOpen(a, b, d.sp, al); },
+  mHist() { const [t, ph] = findTP(ui.phid), mo = topModal(), m = ph.matches.find((x) => x.id === mo.mid); rivalOpen(side(ph, m, 'home'), side(ph, m, 'away'), t.sport, true); },
+  mDuel() { const [t, ph] = findTP(ui.phid), mo = topModal(), m = ph.matches.find((x) => x.id === mo.mid); duelOpen(side(ph, m, 'home'), side(ph, m, 'away'), t); },
   rivalPick() { rivalPick(); },
   selOpen() { selModal(); },
   selMode(d) { selState(); ui.sel.mode = d.k; render(); },
@@ -1997,7 +2024,7 @@ const A = {
     openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="shareBk">📤 Enviar backup (WhatsApp, Drive, e-mail…)</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="themeCycle">${{ dark: '🌙 Tema: escuro', light: '☀️ Tema: claro', auto: '🌓 Tema: automático' }[(S.settings && S.settings.theme) || 'dark']}</button><button data-act="stgOpen">⚙️ Esportes: regras e estatísticas</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.1</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.2</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     ensureSettings().lastBackup = Date.now(); flush();
