@@ -1359,7 +1359,7 @@ function agendaCard() {
     S.tournaments.forEach((t) => t.phases.forEach((ph) => ph.matches.forEach((m) => {
       if (m.date !== key || m.done) return; const a = side(ph, m, 'home'), b = side(ph, m, 'away'); if (!isReal(a) || !isReal(b)) return;
       const L0 = S.locations.find((l) => l.id === m.loc);
-      rows.push(`<div class="row tap" data-act="openAg" data-t="${t.id}" data-p="${ph.id}" data-m="${m.id}" style="cursor:pointer">${badge(P(a), 28)}<div class="grow nm" style="min-width:0">${esc(pname(a))} <span class="muted">×</span> ${esc(pname(b))}<div class="muted small">${sportIcon(t.sport)} ${esc(t.name)}${L0 ? ' · ' + esc(L0.name) : ''}</div></div>${badge(P(b), 28)}</div>`);
+      rows.push(`<div class="row tap" data-act="openAg" data-t="${t.id}" data-p="${ph.id}" data-m="${m.id}" style="cursor:pointer"><div class="grow nm" style="min-width:0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${badge(P(a), 28)}<span>${esc(pname(a))} <span class="muted">×</span> ${esc(pname(b))}</span>${badge(P(b), 28)}</div><div class="muted small" style="margin-top:3px">${sportIcon(t.sport)} ${esc(t.name)}${L0 ? ' · ' + esc(L0.name) : ''}</div></div></div>`);
     })));
     return rows.length ? `<div class="card" style="margin-bottom:10px"><b>📅 ${lbl} · ${fmtDate(key)}</b><div class="muted small">${rows.length} partida${rows.length > 1 ? 's' : ''} marcada${rows.length > 1 ? 's' : ''}</div>${rows.join('')}</div>` : '';
   }).join('');
