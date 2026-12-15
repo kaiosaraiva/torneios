@@ -1,4 +1,4 @@
-const CACHE = 'meus-torneios-v29';
+const CACHE = 'meus-torneios-v30';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
