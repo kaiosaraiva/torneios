@@ -226,7 +226,10 @@ select.inp{background:var(--card);padding:10px 8px}
 .tvx{position:absolute;top:10px;right:12px;width:48px;height:48px;border-radius:50%;border:0;background:#ffffff22;color:inherit;font-size:22px;z-index:2}
 .tvbody{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 4vw;overflow:hidden}
 .tvh{font-size:clamp(24px,4vw,44px);font-weight:800;text-align:center;margin-bottom:14px}
-.tvt{width:100%;border-collapse:collapse;font-size:clamp(16px,2.6vw,30px)}.tvt th{color:var(--muted);font-weight:600;font-size:.6em;text-align:center}.tvt td{padding:4px 6px;text-align:center;border-top:1px solid #ffffff18}.tvt td.tvn{text-align:left;font-weight:600}
+.tvt{width:100%;border-collapse:collapse;font-size:clamp(16px,2.6vw,30px)}.tvt th{color:var(--muted);font-weight:600;font-size:.6em;text-align:center}.tvt td{padding:3px 6px;text-align:center;border-top:1px solid #ffffff18}.tvt td.tvn{text-align:left;font-weight:600}
+.tvt .pos{width:auto;min-width:1.3em;height:1.3em;padding:0 .2em;box-sizing:border-box;font-size:.7em}.tvt tr.gp td{background:#4caf5033}.tvt tr.gs td{background:#42a5f533}.tvt tr.gr td{background:#ef535033}.tvt tr.gr2 td{background:#ef9a9a40}.tvt tr.gc td{background:#e0a64a59}
+.tvleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:clamp(11px,1.5vw,15px);color:var(--muted)}.tvleg span{display:inline-flex;align-items:center}
+.tvs small{display:block;font-size:.42em;font-weight:500;opacity:.75;white-space:nowrap}
 .tvm{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #ffffff18;font-size:clamp(18px,3vw,34px)}.tvl,.tvr{display:flex;align-items:center;gap:12px;flex:1;min-width:0}.tvr{justify-content:flex-end}.tvs{font-weight:800;min-width:90px;text-align:center}
 .tvdots{display:flex;gap:8px;justify-content:center;padding:6px}.tvdots i{width:10px;height:10px;border-radius:50%;background:#ffffff33}.tvdots i.on{background:var(--accent)}.tvhint{text-align:center;font-size:12px;opacity:.5;padding-bottom:12px}
 .gsel{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.gsel::-webkit-scrollbar{display:none}
@@ -818,7 +821,7 @@ const lvl = (id) => { const p = P(id); return p && p.lvl !== null && p.lvl !== u
 function seedKey(mode) {
   if (mode !== 'rank') return lvl;
   const t = T(), m = t ? rkCalc(t.sport).map : {};
-  return (id) => (m[id] ? m[id].r : RK_START) + (lvl(id) - 50) * 0.001;
+  return (id) => (m[id] ? m[id].tot : 0) + (lvl(id) - 50) * 0.001;
 }
 function drawGroups(ids, G, mode) {
   const gs = Array.from({ length: G }, () => []), order = [], key = seedKey(mode);
@@ -951,40 +954,62 @@ function h2hCard(pid, sport) {
   return `<div class="card"><b>Confrontos</b><div class="muted small">Toque num adversário para ver a rivalidade dos dois.</div>${line('Mais confrontos', a, a && a.n === 1 ? 'partida' : 'partidas')}${f ? line(f.who.length > 1 ? 'Seus fregueses' : 'Seu freguês', f, f.n === 1 ? 'vitória' : 'vitórias') : ''}${c ? line(c.who.length > 1 ? 'Seus carrascos' : 'Seu carrasco', c, c.n === 1 ? 'derrota' : 'derrotas') : ''}</div>`;
 }
 
-/* ----- Ranking geral por esporte (Elo) ----- */
-const RK_START = 1000, RK_K = 32, RK_PROV = 5;
+/* ----- Ranking geral por esporte: soma dos pontos das partidas + bônus de campanha no mata-mata ----- */
+const RK_BONUS = { champ: 7, vice: 4, third: 3, fourth: 2, qf: 1 };
+const f2 = (v) => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
 function rkCalc(sport, fr) {
-  const all = fr == null ? !!(S.settings && S.settings.rkFr) : !!fr;
-  const ts = (x) => (x.date ? Date.parse(x.date + 'T12:00:00') : x.t.created || 0);
-  const L = gameLog(sport, all).filter((x) => x.t.mode !== 'team' && !isTeamId(x.a) && !isTeamId(x.b)).map((x, i) => ({ x, i, k: ts(x) })).sort((a, b) => a.k - b.k || a.i - b.i).map((z) => z.x);
-  const R = {}, get = (id) => R[id] || (R[id] = { id, r: RK_START, n: 0, v: 0, e: 0, d: 0, hist: [] });
-  L.forEach((x) => {
-    const A = get(x.a), B = get(x.b), ea = 1 / (1 + Math.pow(10, (B.r - A.r) / 400)), sa = x.r.w === 'h' ? 1 : x.r.w === 'a' ? 0 : 0.5, da = RK_K * (sa - ea);
-    A.r += da; B.r -= da; A.n++; B.n++;
-    if (sa === 1) { A.v++; B.d++; } else if (sa === 0) { A.d++; B.v++; } else { A.e++; B.e++; }
-    A.hist.push({ r: A.r, t: x.t.name }); B.hist.push({ r: B.r, t: x.t.name });
+  const all = fr == null ? !!(S.settings && S.settings.rkFr) : !!fr, R = {};
+  const get = (id) => R[id] || (R[id] = { id, mp: 0, bonus: 0, n: 0, v: 0, e: 0, d: 0, bl: [] });
+  S.tournaments.forEach((t) => {
+    if (t.sport !== sport || t.mode === 'team' || t.free || (t.count === false && !all)) return;
+    const T = {}, tg = (id) => T[id] || (T[id] = { pts: 0, sd: 0, pd: 0 });
+    t.phases.forEach((ph) => {
+      if (ph.free) return; const cfg = ph.cfg || {};
+      ph.matches.forEach((m) => {
+        const a = side(ph, m, 'home'), b = side(ph, m, 'away'), r = matchRes(m);
+        if (!r || !isReal(a) || !isReal(b) || isTeamId(a) || isTeamId(b)) return;
+        const pa = r.w === 'h' ? ptsW(cfg, r.tb) : r.w === 'd' ? cfg.d : ptsL(cfg, r.tb), pb = r.w === 'a' ? ptsW(cfg, r.tb) : r.w === 'd' ? cfg.d : ptsL(cfg, r.tb);
+        [[a, pa, r.hs - r.as, r.hp - r.ap, r.w === 'h' ? 'v' : r.w === 'd' ? 'e' : 'd'], [b, pb, r.as - r.hs, r.ap - r.hp, r.w === 'a' ? 'v' : r.w === 'd' ? 'e' : 'd']].forEach(([id, pt, sd, pd, k]) => {
+          const o = get(id); o.mp += pt; o.n++; o[k]++; const x = tg(id); x.pts += pt; x.sd += sd; x.pd += pd;
+        });
+      });
+    });
+    /* bônus de campanha: pela posição final no mata-mata, uma vez por torneio, sem acumular */
+    const kp = t.phases.slice().reverse().find((ph) => ph.type === 'knockout' && !ph.free); if (!kp) return;
+    const dn = (m) => m && mDone(kp, m), add = (id, v, lb) => { if (isReal(id) && !isTeamId(id) && v) { const o = get(id); o.bonus += v; o.bl.push([lb, v, t.name]); } };
+    const fin = kp.matches.find((m) => m.label === 'Final');
+    if (dn(fin)) { add(winnerOf(kp, fin), RK_BONUS.champ, 'Campeão'); add(loserOf(kp, fin), RK_BONUS.vice, 'Vice'); }
+    const tm = kp.matches.find((m) => m.label === 'Terceiro lugar');
+    if (dn(tm)) { add(winnerOf(kp, tm), RK_BONUS.third, '3º lugar'); add(loserOf(kp, tm), RK_BONUS.fourth, '4º lugar'); }
+    else if (!tm) {
+      const semis = kp.matches.filter((m) => m.label === 'Semifinais');
+      if (semis.length === 2 && semis.every(dn)) {
+        const L = semis.map((m) => loserOf(kp, m)).filter(isReal), g = (id) => T[id] || { pts: 0, sd: 0, pd: 0 };
+        if (L.length === 2) {
+          const [x, y] = L, cmp = g(y).pts - g(x).pts || g(y).sd - g(x).sd || g(y).pd - g(x).pd;
+          if (!cmp) { add(x, RK_BONUS.third, '3º lugar'); add(y, RK_BONUS.third, '3º lugar'); } else { const [w, l] = cmp < 0 ? [x, y] : [y, x]; add(w, RK_BONUS.third, '3º lugar'); add(l, RK_BONUS.fourth, '4º lugar'); }
+        } else L.forEach((id) => add(id, RK_BONUS.third, '3º lugar'));
+      }
+    }
+    kp.matches.filter((m) => m.label === 'Quartas de final' && dn(m)).forEach((m) => add(loserOf(kp, m), RK_BONUS.qf, 'Quartas de final'));
   });
-  const rows = Object.values(R).filter((o) => P(o.id)).sort((a, b) => b.r - a.r || b.n - a.n || pname(a.id).localeCompare(pname(b.id), 'pt-BR'));
+  const rows = Object.values(R).filter((o) => P(o.id));
+  rows.forEach((o) => { o.tot = o.mp + o.bonus; o.avg = o.n ? o.tot / o.n : 0; });
+  rows.sort((a, b) => b.tot - a.tot || b.avg - a.avg || b.n - a.n || pname(a.id).localeCompare(pname(b.id), 'pt-BR'));
   rows.forEach((o, i) => { o.pos = i + 1; });
   return { rows, map: R };
 }
-const rkSports = () => [...new Set(S.tournaments.filter((t) => t.mode !== 'team').map((t) => t.sport))].filter((sp) => rkCalc(sp).rows.length);
-function rkSpark(h, w = 220, hh = 46) {
-  if (!h || h.length < 2) return '';
-  const v = [RK_START, ...h.map((x) => x.r)], mn = Math.min(...v), mx = Math.max(...v), sp = Math.max(1, mx - mn);
-  const X = (i) => 4 + (i / (v.length - 1)) * (w - 8), Y = (r) => 4 + (1 - (r - mn) / sp) * (hh - 8);
-  return `<svg viewBox="0 0 ${w} ${hh}" width="100%" style="max-width:${w}px;height:auto"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${v.map((r, i) => X(i).toFixed(1) + ',' + Y(r).toFixed(1)).join(' ')}"/><circle cx="${X(v.length - 1)}" cy="${Y(v[v.length - 1])}" r="3.5" fill="var(--accent)"/></svg>`;
-}
+const rkSports = () => [...new Set(S.tournaments.filter((t) => t.mode !== 'team' && !t.free).map((t) => t.sport))].filter((sp) => rkCalc(sp).rows.length);
 const rkMedal = (pos) => (pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : '#' + pos);
 function rankSummary(pid) {
   const rows = [];
-  rkSports().forEach((sp) => { const o = rkCalc(sp).map[pid]; if (o) rows.push([sp, o, rkCalc(sp).rows.find((r) => r.id === pid)]); });
+  rkSports().forEach((sp) => { const C0 = rkCalc(sp), o = C0.map[pid]; if (o) rows.push([sp, o]); });
   if (!rows.length) return '';
-  return `<div class="card"><b>🏅 Ranking geral</b>${rows.map(([sp, o, r]) => `<div class="row tap" data-act="paSport" data-k="${esc(sp)}" style="cursor:pointer"><span style="font-size:20px">${sportIcon(sp)}</span><div class="grow nm">${esc(sp)}<div class="muted small">${o.n} partida${o.n === 1 ? '' : 's'}${o.n < RK_PROV ? ' · provisório' : ''}</div></div><div style="text-align:right"><b>${r ? rkMedal(r.pos) : ''}</b><div class="muted small">${Math.round(o.r)} pts</div></div></div>`).join('')}</div>`;
+  return `<div class="card"><b>🏅 Ranking geral</b>${rows.map(([sp, o]) => `<div class="row tap" data-act="paSport" data-k="${esc(sp)}" style="cursor:pointer"><span style="font-size:20px">${sportIcon(sp)}</span><div class="grow nm">${esc(sp)}<div class="muted small">${o.n} partida${o.n === 1 ? '' : 's'}</div></div><div style="text-align:right"><b>${rkMedal(o.pos)}</b><div class="muted small">${o.tot} pts</div></div></div>`).join('')}</div>`;
 }
 function rgCard(pid, sp) {
-  const C0 = rkCalc(sp), o = C0.map[pid], r = C0.rows.find((x) => x.id === pid); if (!o || !r) return '';
-  return `<div class="card" style="text-align:center"><b>🏅 Ranking de ${esc(sp)}</b><div style="display:flex;gap:22px;justify-content:center;margin-top:8px"><div><b style="font-size:26px">${rkMedal(r.pos)}</b><div class="muted small">de ${C0.rows.length}</div></div><div><b style="font-size:26px">${Math.round(o.r)}</b><div class="muted small">pontos</div></div></div>${rkSpark(o.hist)}${o.n < RK_PROV ? `<div class="muted small">Provisório: menos de ${RK_PROV} partidas.</div>` : ''}</div>`;
+  const C0 = rkCalc(sp), o = C0.map[pid]; if (!o) return '';
+  return `<div class="card" style="text-align:center"><b>🏅 Ranking de ${esc(sp)}</b><div style="display:flex;gap:22px;justify-content:center;margin-top:8px"><div><b style="font-size:26px">${rkMedal(o.pos)}</b><div class="muted small">de ${C0.rows.length}</div></div><div><b style="font-size:26px">${o.tot}</b><div class="muted small">pontos</div></div><div><b style="font-size:26px">${f2(o.avg)}</b><div class="muted small">por jogo</div></div></div><div class="muted small" style="margin-top:6px">${o.n} jogo${o.n === 1 ? '' : 's'} · partidas ${o.mp} + campanha ${o.bonus}</div></div>`;
 }
 function rankModal(sp0) {
   const sps = rkSports(); if (!sps.length) return toast('O ranking aparece depois das primeiras partidas.');
@@ -993,27 +1018,45 @@ function rankModal(sp0) {
     const sl = rkSports(), C0 = rkCalc(st.sp), fr = !!(S.settings && S.settings.rkFr);
     return `${xbtn}<h2>🏅 RANKING GERAL</h2><div class="field"><label>Esporte</label><select class="inp" data-chg="rkSport">${sl.map((x) => `<option ${x === st.sp ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
       <div class="setrow"><span>Contar amistosos<div class="muted small">Torneios marcados para não contar também entram no ranking.</div></span>${toggle('rkFr', fr)}</div>
-      <div class="pl" style="max-height:48vh">${C0.rows.map((o) => `<div class="row">${'<span style="width:34px;text-align:center;font-weight:700">' + rkMedal(o.pos) + '</span>'}${badge(P(o.id), 30)}<div class="grow nm">${esc(pname(o.id))}<div class="muted small">${o.n} jogo${o.n === 1 ? '' : 's'} · ${o.v}V ${o.e}E ${o.d}D${o.n < RK_PROV ? ' · provisório' : ''}</div></div><b style="font-size:18px">${Math.round(o.r)}</b></div>`).join('')}</div>
-      <div class="muted small" style="margin-top:8px">Todos começam com ${RK_START} pontos. Cada partida move a pontuação: vencer um adversário mais forte vale mais que vencer um mais fraco. Só partidas individuais.</div>
+      <div class="pl" style="max-height:48vh">${C0.rows.map((o) => `<div class="row"><span style="width:34px;text-align:center;font-weight:700">${rkMedal(o.pos)}</span>${badge(P(o.id), 30)}<div class="grow nm">${esc(pname(o.id))}<div class="muted small">${o.n} jogo${o.n === 1 ? '' : 's'} · ${f2(o.avg)} por jogo${o.bonus ? ` · campanha +${o.bonus}` : ''}</div></div><b style="font-size:18px">${o.tot}</b></div>`).join('')}</div>
+      <div class="muted small" style="margin-top:8px">Soma dos pontos de todas as partidas (liga, grupos e mata-mata, pela regra de cada torneio) mais o bônus de campanha no mata-mata, uma vez por torneio: campeão +${RK_BONUS.champ}, vice +${RK_BONUS.vice}, 3º lugar +${RK_BONUS.third}, 4º lugar +${RK_BONUS.fourth}, parou nas quartas +${RK_BONUS.qf}. Só partidas individuais.</div>
       <div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`;
   }, { st, cls: 'wide' });
 }
-
 /* ----- Modo TV (tela cheia, só para olhar) ----- */
 let tvState = null;
 function tvScreens(t, ph) {
   const out = [], ko = ph.type === 'knockout', tm = rulesOf(t.sport).type === 'time';
   const nm = (id) => (id === 'bye' ? 'Folga' : id ? pname(id) : 'A definir');
   const bd = (id) => (isReal(id) ? badge(P(id), 40) : '<span style="width:40px"></span>');
+  const sg = (v) => (v > 0 ? '+' + v : v);
   if (!ko) phGroups(ph).filter((g) => g.ids.length).forEach((g) => {
-    const rows = standings(ph, g.ids, matchesOf(ph, g.name));
-    out.push(`<div class="tvh">🏆 Classificação${g.name ? ' · ' + esc(g.name) : ''}</div><table class="tvt"><tr><th></th><th></th><th>Jogador</th><th>Pts</th><th>J</th><th>V</th><th>E</th><th>D</th><th>${tm ? 'Saldo' : 'Saldo'}</th></tr>${rows.slice(0, 12).map((r, i) => `<tr><td>${i + 1}º</td><td>${bd(r.id)}</td><td class="tvn">${esc(pname(r.id))}</td><td><b>${r.pts}</b></td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.pd > 0 ? '+' : ''}${r.pd}</td></tr>`).join('')}</table>`);
+    const ms = matchesOf(ph, g.name), rows = standings(ph, g.ids, ms), N = rows.length, GZ = guarantee(ph, g, rows, ms), champ = leagueChamp(t, ph); if (champ) GZ[champ] = 'gc';
+    const p1 = ph.cfg.prom || 0, p2 = ph.cfg.prom2 || 0, r1 = ph.cfg.rel || 0, r2 = ph.cfg.rel2 || 0;
+    let anyG = false;
+    const trs = rows.map((r, i) => {
+      const cls = i < p1 ? 'good' : i < p1 + p2 ? 'good2' : r1 && i >= N - r1 ? 'bad' : r2 && i >= N - r1 - r2 ? 'bad2' : '', gz = GZ[r.id] || ''; if (gz) anyG = true;
+      return `<tr class="${gz}"><td><span class="pos ${cls}">${i + 1}</span></td><td>${bd(r.id)}</td><td class="tvn">${esc(pname(r.id))}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${sg(r.sd)}</td><td>${sg(r.pd)}</td><td><b>${r.pts}</b></td></tr>`;
+    });
+    const sw = (c) => `<i class="pos ${c}" style="width:14px;height:14px;margin-right:6px"></i>`, lg = (c) => `<i class="lgs" style="background:${c}"></i>`;
+    const legend = `<div class="tvleg">${p1 ? `<span>${sw('good')}promovidos</span>` : ''}${p2 ? `<span>${sw('good2')}promovidos (secundário)</span>` : ''}${r2 ? `<span>${sw('bad2')}rebaixados (secundário)</span>` : ''}${r1 ? `<span>${sw('bad')}rebaixados</span>` : ''}${anyG ? `<span>${lg('#e0a64a99')}campeão garantido</span><span>${lg('#4caf5066')}garantido na promoção</span><span>${lg('#42a5f566')}garantido ao menos no secundário</span><span>${lg('#ff980066')}já na zona de rebaixamento secundária</span><span>${lg('#ef535066')}já na zona de rebaixamento</span>` : ''}</div>`;
+    const PG = 12;
+    for (let k = 0; k < trs.length; k += PG) out.push(`<div class="tvh">🏆 Classificação${g.name ? ' · ' + esc(g.name) : ''}</div><table class="tvt"><tr><th>#</th><th></th><th>Nome</th><th>J</th><th>V</th><th>E</th><th>D</th><th>±S</th><th>±P</th><th>Pts</th></tr>${trs.slice(k, k + PG).join('')}</table>${legend}`);
   });
-  const row = (m, done) => { const a = side(ph, m, 'home'), b = side(ph, m, 'away'), v = viewM(m), sc = done && v.tot ? `${tm && !m.games ? matchRes(m).hp : v.tot[0]} x ${tm && !m.games ? matchRes(m).ap : v.tot[1]}` : 'x'; return `<div class="tvm"><span class="tvl">${bd(a)}<b>${esc(nm(a))}</b></span><span class="tvs">${sc}</span><span class="tvr"><b>${esc(nm(b))}</b>${bd(b)}</span></div>`; };
-  const real = ph.matches.filter((m) => !hasBye(ph, m));
-  const next = real.filter((m) => !m.done && playable(ph, m)).slice(0, 8), last = real.filter((m) => m.done).slice(-8).reverse();
-  if (next.length) out.push(`<div class="tvh">📅 Próximas partidas</div>${next.map((m) => row(m, false)).join('')}`);
-  if (last.length) out.push(`<div class="tvh">✅ Últimos resultados</div>${last.map((m) => row(m, true)).join('')}`);
+  /* rodadas: resultados da última rodada com jogo feito e jogos da próxima rodada que ainda tem jogo por fazer */
+  const real = ph.matches.filter((m) => !hasBye(ph, m)), rn = (m) => +m.round || 0;
+  const rLbl = (m) => (ko ? m.label || 'Mata-mata' : rn(m) + 'ª rodada');
+  const row = (m, done) => {
+    const a = side(ph, m, 'home'), b = side(ph, m, 'away'), v = viewM(m), r = matchRes(m);
+    const sc = done && v.tot ? `${tm && !m.games && r ? r.hp : v.tot[0]} x ${tm && !m.games && r ? r.ap : v.tot[1]}` : 'x';
+    const L0 = S.locations.find((l) => l.id === m.loc), meta = !done ? [m.date ? '📅 ' + fmtDate(m.date) : '', L0 ? '📍 ' + esc(L0.name) : ''].filter(Boolean).join(' · ') : '';
+    return `<div class="tvm"><span class="tvl">${bd(a)}<b>${esc(nm(a))}</b></span><span class="tvs">${sc}${meta ? `<small>${meta}</small>` : ''}${ph.type === 'groups' && m.group ? `<small>${esc(m.group)}</small>` : ''}</span><span class="tvr"><b>${esc(nm(b))}</b>${bd(b)}</span></div>`;
+  };
+  const PGM = 8, pages = (title, list, done) => { for (let k = 0; k < list.length; k += PGM) out.push(`<div class="tvh">${title}${list.length > PGM ? ` (${k / PGM + 1}/${Math.ceil(list.length / PGM)})` : ''}</div>${list.slice(k, k + PGM).map((m) => row(m, done)).join('')}`); };
+  const doneL = real.filter((m) => mDone(ph, m) && matchRes(m));
+  if (doneL.length) { const lr = Math.max(...doneL.map(rn)), L = doneL.filter((m) => rn(m) === lr); pages(`✅ Resultados · ${rLbl(L[0])}`, L, true); }
+  const pend = real.filter((m) => !mDone(ph, m));
+  if (pend.length) { const nr = Math.min(...pend.map(rn)), L = pend.filter((m) => rn(m) === nr); pages(`📅 Próximos jogos · ${rLbl(L[0])}`, L, false); }
   if (!out.length) out.push('<div class="tvh">Sem dados ainda</div><div class="muted" style="text-align:center;font-size:22px">Crie o calendário e lance resultados.</div>');
   return out;
 }
@@ -2311,7 +2354,7 @@ const A = {
     openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="shareBk">📤 Enviar backup (WhatsApp, Drive, e-mail…)</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="themeCycle">${{ dark: '🌙 Tema: escuro', light: '☀️ Tema: claro', auto: '🌓 Tema: automático' }[(S.settings && S.settings.theme) || 'dark']}</button><button data-act="stgOpen">⚙️ Esportes: regras e estatísticas</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.5</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.6</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     ensureSettings().lastBackup = Date.now(); flush();
