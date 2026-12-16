@@ -362,16 +362,13 @@ function lum(hex) { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g =
 function initials(name) { const w = String(name || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
 let bseq = 0, tnC = {};
 const titleN = (pid) => { if (tnC[pid] === undefined) { try { tnC[pid] = playerTitles(pid).filter((x) => x.pos === 1).length; } catch (e) { tnC[pid] = 0; } } return tnC[pid]; };
+/* time: escudo próprio, um pouco mais largo e alto que o do jogador (cabem até 3 letras) */
 function badge(p, size = 28) {
+  const b = badge0(p, size);
+  return p && p.members ? b.replace(/^<svg class="badge" width="[\d.]+" height="[\d.]+"/, `<svg class="badge" width="${Math.round(size * 1.3)}" height="${Math.round(size * 1.1)}" preserveAspectRatio="none"`) : b;
+}
+function badge0(p, size = 28) {
   if (!p) return `<span class="badge" style="width:${size}px;height:${size}px"></span>`;
-  if (p.emb && p.members && p.members.length > 1) {
-    const ms = p.members.map((m) => P(m)).filter(Boolean).slice(0, 3);
-    if (ms.length > 1) {
-      const sub = (m, x, y, w) => badge(m, w).replace(/^<svg class="badge" width="[\d.]+" height="[\d.]+"/, `<svg x="${x}" y="${y}" width="${w}" height="${w}"`);
-      const g = ms.length === 2 ? sub(ms[0], 0, 20, 62) + sub(ms[1], 38, 20, 62) : sub(ms[0], 0, 34, 54) + sub(ms[1], 46, 34, 54) + sub(ms[2], 23, 4, 54);
-      return `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 100 100">${g}</svg>`;
-    }
-  }
   const c1 = p.c1 || '#1e88e5', c2 = p.c2 || '#f5f5f5', pat = p.pat || 'solid', c3 = p.c3 || '#43a047', id = 'bc' + (++bseq), shape = SHAPE_PATH[p.shape] ? p.shape : p.sty === 'classic' ? 'cl_eng' : 'circle', path = SHAPE_PATH[shape];
   const R = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c2}"/>`;
   const rng = (n) => Array.from({ length: n }, (_, i) => i);
@@ -422,7 +419,7 @@ function badge(p, size = 28) {
   const ink = lum(cl && p.cf ? c2 : cl && p.ad === 'band2' ? c5 : pat === 'dot' || pat === 'triV' || pat === 'triH' || pat === 'triB' ? c2 : c1) > 0.6 ? '#111' : '#fff';
   const symInk = p.ic || (lum(c1) > 0.6 ? '#111' : '#fff');
   const txt = sy ? `<g transform="translate(26 26) scale(.48)" fill="${symInk}" stroke="${lum(symInk) > 0.5 ? '#0006' : '#fff6'}" stroke-width="3" paint-order="stroke">${sy[2]}</g>` : ico ? `<text x="50" y="53" text-anchor="middle" dominant-baseline="central" style="font-size:42px;font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif">${ico}</text>`
-    : showIni ? (() => { const tx = (p.tx || initials(p.name)).slice(0, 2), tcol = p.tc || ink, f = p.tf || '', two = tx.length > 1, fs = (f === 'con' ? (two ? 36 : 40) : two ? 28 : 34) + (pat === 'solid' ? 0 : -4),
+    : showIni ? (() => { const tx = (p.tx || initials(p.name)).slice(0, p.members ? 3 : 2), tcol = p.tc || ink, f = p.tf || '', two = tx.length > 1, tri = tx.length > 2, fs = (f === 'con' ? (tri ? 30 : two ? 36 : 40) : tri ? 22 : two ? 28 : 34) + (pat === 'solid' ? 0 : -4),
       fam = f === 'cla' ? "Georgia,'Times New Roman',serif" : f === 'con' ? "'Arial Narrow','Roboto Condensed',Impact,sans-serif" : "system-ui,'Segoe UI',Roboto,sans-serif", wt = f === 'out' || f === 'con' ? 800 : 700,
       st = f === 'out' ? `fill:none;stroke:${tcol};stroke-width:2.2px` : `fill:${tcol}`, tr = f === 'con' ? ' transform="translate(50 0) scale(.72 1) translate(-50 0)"' : '';
       return `<text x="50" y="51" text-anchor="middle" dominant-baseline="central"${tr} font-weight="${wt}" style="${st};font-size:${fs}px;font-family:${fam};font-style:${f === 'ita' ? 'italic' : 'normal'}">${esc(tx)}</text>`; })() : '';
@@ -957,24 +954,36 @@ function h2hCard(pid, sport) {
 /* ----- Ranking geral por esporte: soma dos pontos das partidas + bônus de campanha no mata-mata ----- */
 const RK_BONUS = { champ: 7, vice: 4, third: 3, fourth: 2, qf: 1 };
 const f2 = (v) => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
-function rkCalc(sport, fr) {
-  const all = fr == null ? !!(S.settings && S.settings.rkFr) : !!fr, R = {};
+/* peso do adversário: aproveitamento nas últimas 10 partidas antes do jogo (vit=1, emp=0,5, der=0) -> fator de 0,6 a 1,4; neutro com menos de 5 jogos */
+const RK_FORM_N = 10, RK_FORM_MIN = 5, RK_W_MIN = 0.6, RK_W_MAX = 1.4;
+const rkWOn = () => !(S.settings && S.settings.rkW === false);
+const fpt = (v) => { const r = Math.round(v * 10) / 10; return (Number.isInteger(r) ? String(r) : r.toFixed(1)).replace('.', ','); };
+function rkCalc(sport, fr, wOn) {
+  const all = fr == null ? !!(S.settings && S.settings.rkFr) : !!fr, wt = wOn == null ? rkWOn() : !!wOn, R = {}, TT = {}, EV = [];
   const get = (id) => R[id] || (R[id] = { id, mp: 0, bonus: 0, n: 0, v: 0, e: 0, d: 0, bl: [] });
-  S.tournaments.forEach((t) => {
-    if (t.sport !== sport || t.mode === 'team' || t.free || (t.count === false && !all)) return;
-    const T = {}, tg = (id) => T[id] || (T[id] = { pts: 0, sd: 0, pd: 0 });
-    t.phases.forEach((ph) => {
-      if (ph.free) return; const cfg = ph.cfg || {};
-      ph.matches.forEach((m) => {
-        const a = side(ph, m, 'home'), b = side(ph, m, 'away'), r = matchRes(m);
-        if (!r || !isReal(a) || !isReal(b) || isTeamId(a) || isTeamId(b)) return;
-        const pa = r.w === 'h' ? ptsW(cfg, r.tb) : r.w === 'd' ? cfg.d : ptsL(cfg, r.tb), pb = r.w === 'a' ? ptsW(cfg, r.tb) : r.w === 'd' ? cfg.d : ptsL(cfg, r.tb);
-        [[a, pa, r.hs - r.as, r.hp - r.ap, r.w === 'h' ? 'v' : r.w === 'd' ? 'e' : 'd'], [b, pb, r.as - r.hs, r.ap - r.hp, r.w === 'a' ? 'v' : r.w === 'd' ? 'e' : 'd']].forEach(([id, pt, sd, pd, k]) => {
-          const o = get(id); o.mp += pt; o.n++; o[k]++; const x = tg(id); x.pts += pt; x.sd += sd; x.pd += pd;
-        });
-      });
+  const tgs = (tid, id) => { const T = TT[tid] || (TT[tid] = {}); return T[id] || (T[id] = { pts: 0, sd: 0, pd: 0 }); };
+  const tours = S.tournaments.filter((t) => t.sport === sport && t.mode !== 'team' && !t.free && !(t.count === false && !all));
+  tours.forEach((t, ti) => t.phases.forEach((ph, pi) => {
+    if (ph.free) return;
+    ph.matches.forEach((m, mi) => {
+      const a = side(ph, m, 'home'), b = side(ph, m, 'away'), r = matchRes(m);
+      if (!r || !isReal(a) || !isReal(b) || isTeamId(a) || isTeamId(b)) return;
+      EV.push({ t, ph, m, a, b, r, ts: m.date ? Date.parse(m.date + 'T12:00:00') : t.created || 0, k: [t.created || 0, ti, pi, mi] });
     });
-    /* bônus de campanha: pela posição final no mata-mata, uma vez por torneio, sem acumular */
+  }));
+  EV.sort((x, y) => x.ts - y.ts || x.k[0] - y.k[0] || x.k[1] - y.k[1] || x.k[2] - y.k[2] || x.k[3] - y.k[3]);
+  const hist = {}, form = (id) => { const h = hist[id] || []; if (h.length < RK_FORM_MIN) return 1; const l = h.slice(-RK_FORM_N); return RK_W_MIN + (RK_W_MAX - RK_W_MIN) * (l.reduce((u, x) => u + x, 0) / l.length); };
+  EV.forEach(({ t, ph, a, b, r }) => {
+    const cfg = ph.cfg || {}, pa = r.w === 'h' ? ptsW(cfg, r.tb) : r.w === 'd' ? cfg.d : ptsL(cfg, r.tb), pb = r.w === 'a' ? ptsW(cfg, r.tb) : r.w === 'd' ? cfg.d : ptsL(cfg, r.tb);
+    const wa = wt ? form(b) : 1, wb = wt ? form(a) : 1;
+    [[a, pa, wa, r.hs - r.as, r.hp - r.ap, r.w === 'h' ? 'v' : r.w === 'd' ? 'e' : 'd'], [b, pb, wb, r.as - r.hs, r.ap - r.hp, r.w === 'a' ? 'v' : r.w === 'd' ? 'e' : 'd']].forEach(([id, pt, w, sd, pd, k]) => {
+      const o = get(id); o.mp += pt * w; o.n++; o[k]++; const x = tgs(t.id, id); x.pts += pt; x.sd += sd; x.pd += pd;
+    });
+    (hist[a] = hist[a] || []).push(r.w === 'h' ? 1 : r.w === 'd' ? 0.5 : 0); (hist[b] = hist[b] || []).push(r.w === 'a' ? 1 : r.w === 'd' ? 0.5 : 0);
+  });
+  /* bônus de campanha: pela posição final no mata-mata, uma vez por torneio, sem acumular e sem peso */
+  tours.forEach((t) => {
+    const T = TT[t.id] || {};
     const kp = t.phases.slice().reverse().find((ph) => ph.type === 'knockout' && !ph.free); if (!kp) return;
     const dn = (m) => m && mDone(kp, m), add = (id, v, lb) => { if (isReal(id) && !isTeamId(id) && v) { const o = get(id); o.bonus += v; o.bl.push([lb, v, t.name]); } };
     const fin = kp.matches.find((m) => m.label === 'Final');
@@ -1005,11 +1014,11 @@ function rankSummary(pid) {
   const rows = [];
   rkSports().forEach((sp) => { const C0 = rkCalc(sp), o = C0.map[pid]; if (o) rows.push([sp, o]); });
   if (!rows.length) return '';
-  return `<div class="card"><b>🏅 Ranking geral</b>${rows.map(([sp, o]) => `<div class="row tap" data-act="paSport" data-k="${esc(sp)}" style="cursor:pointer"><span style="font-size:20px">${sportIcon(sp)}</span><div class="grow nm">${esc(sp)}<div class="muted small">${o.n} partida${o.n === 1 ? '' : 's'}</div></div><div style="text-align:right"><b>${rkMedal(o.pos)}</b><div class="muted small">${o.tot} pts</div></div></div>`).join('')}</div>`;
+  return `<div class="card"><b>🏅 Ranking geral</b>${rows.map(([sp, o]) => `<div class="row tap" data-act="paSport" data-k="${esc(sp)}" style="cursor:pointer"><span style="font-size:20px">${sportIcon(sp)}</span><div class="grow nm">${esc(sp)}<div class="muted small">${o.n} partida${o.n === 1 ? '' : 's'}</div></div><div style="text-align:right"><b>${rkMedal(o.pos)}</b><div class="muted small">${fpt(o.tot)} pts</div></div></div>`).join('')}</div>`;
 }
 function rgCard(pid, sp) {
   const C0 = rkCalc(sp), o = C0.map[pid]; if (!o) return '';
-  return `<div class="card" style="text-align:center"><b>🏅 Ranking de ${esc(sp)}</b><div style="display:flex;gap:22px;justify-content:center;margin-top:8px"><div><b style="font-size:26px">${rkMedal(o.pos)}</b><div class="muted small">de ${C0.rows.length}</div></div><div><b style="font-size:26px">${o.tot}</b><div class="muted small">pontos</div></div><div><b style="font-size:26px">${f2(o.avg)}</b><div class="muted small">por jogo</div></div></div><div class="muted small" style="margin-top:6px">${o.n} jogo${o.n === 1 ? '' : 's'} · partidas ${o.mp} + campanha ${o.bonus}</div></div>`;
+  return `<div class="card" style="text-align:center"><b>🏅 Ranking de ${esc(sp)}</b><div style="display:flex;gap:22px;justify-content:center;margin-top:8px"><div><b style="font-size:26px">${rkMedal(o.pos)}</b><div class="muted small">de ${C0.rows.length}</div></div><div><b style="font-size:26px">${fpt(o.tot)}</b><div class="muted small">pontos</div></div><div><b style="font-size:26px">${f2(o.avg)}</b><div class="muted small">por jogo</div></div></div><div class="muted small" style="margin-top:6px">${o.n} jogo${o.n === 1 ? '' : 's'} · partidas ${fpt(o.mp)} + campanha ${o.bonus}</div></div>`;
 }
 function rankModal(sp0) {
   const sps = rkSports(); if (!sps.length) return toast('O ranking aparece depois das primeiras partidas.');
@@ -1018,8 +1027,9 @@ function rankModal(sp0) {
     const sl = rkSports(), C0 = rkCalc(st.sp), fr = !!(S.settings && S.settings.rkFr);
     return `${xbtn}<h2>🏅 RANKING GERAL</h2><div class="field"><label>Esporte</label><select class="inp" data-chg="rkSport">${sl.map((x) => `<option ${x === st.sp ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
       <div class="setrow"><span>Contar amistosos<div class="muted small">Torneios marcados para não contar também entram no ranking.</div></span>${toggle('rkFr', fr)}</div>
-      <div class="pl" style="max-height:48vh">${C0.rows.map((o) => `<div class="row"><span style="width:34px;text-align:center;font-weight:700">${rkMedal(o.pos)}</span>${badge(P(o.id), 30)}<div class="grow nm">${esc(pname(o.id))}<div class="muted small">${o.n} jogo${o.n === 1 ? '' : 's'} · ${f2(o.avg)} por jogo${o.bonus ? ` · campanha +${o.bonus}` : ''}</div></div><b style="font-size:18px">${o.tot}</b></div>`).join('')}</div>
-      <div class="muted small" style="margin-top:8px">Soma dos pontos de todas as partidas (liga, grupos e mata-mata, pela regra de cada torneio) mais o bônus de campanha no mata-mata, uma vez por torneio: campeão +${RK_BONUS.champ}, vice +${RK_BONUS.vice}, 3º lugar +${RK_BONUS.third}, 4º lugar +${RK_BONUS.fourth}, parou nas quartas +${RK_BONUS.qf}. Só partidas individuais.</div>
+      <div class="setrow"><span>Considerar a força do adversário<div class="muted small">Pontos ×${RK_W_MIN} a ×${RK_W_MAX} pelo aproveitamento do adversário nas últimas ${RK_FORM_N} partidas.</div></span>${toggle('rkW', rkWOn())}</div>
+      <div class="pl" style="max-height:48vh">${C0.rows.map((o) => `<div class="row"><span style="width:34px;text-align:center;font-weight:700">${rkMedal(o.pos)}</span>${badge(P(o.id), 30)}<div class="grow nm">${esc(pname(o.id))}<div class="muted small">${o.n} jogo${o.n === 1 ? '' : 's'} · ${f2(o.avg)} por jogo${o.bonus ? ` · campanha +${o.bonus}` : ''}</div></div><b style="font-size:18px">${fpt(o.tot)}</b></div>`).join('')}</div>
+      <div class="muted small" style="margin-top:8px">Soma dos pontos de todas as partidas (liga, grupos e mata-mata, pela regra de cada torneio${rkWOn() ? ', multiplicados pela força do adversário no momento do jogo' : ''}) mais o bônus de campanha no mata-mata, uma vez por torneio: campeão +${RK_BONUS.champ}, vice +${RK_BONUS.vice}, 3º lugar +${RK_BONUS.third}, 4º lugar +${RK_BONUS.fourth}, parou nas quartas +${RK_BONUS.qf}. Só partidas individuais.</div>
       <div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`;
   }, { st, cls: 'wide' });
 }
@@ -1086,33 +1096,41 @@ function tvClose(quiet) {
 }
 document.addEventListener('fullscreenchange', () => { if (tvState && !document.fullscreenElement) tvClose(true); });
 
-/* ----- Nota de uma partida (mesma conta da nota do torneio, sem puxar para a média) ----- */
-function gNota(r, sd) {
+/* ----- Nota de uma partida: vencedor soma resultado, sets, pontos, tie-break e virada; derrotado perde pouco e proporcionalmente à diferença de pontos ----- */
+const NOTA_LOSS = 0.4, NOTA_DIF = 5.6, NOTA_VIR = 0.3;
+function gNota(r, sd, g) {
   const ms = sd === 'h' ? r.hs : r.as, os = sd === 'h' ? r.as : r.hs, mp = sd === 'h' ? r.hp : r.ap, op = sd === 'h' ? r.ap : r.hp, win = r.w === sd, draw = r.w === 'd';
-  const res = draw ? 0 : win ? 1.5 : -1.5, ts = ms + os, st = ts ? (ms - os) / ts : 0, tp = mp + op, pt = tp ? Math.max(-1.5, Math.min(1.5, (mp / tp - 0.5) * 4)) : 0, tb = win && r.tb ? 0.3 : 0;
-  const raw = NOTA_BASE + res + st + pt + tb;
-  return { res, st, pt, tb, raw, nota: Math.max(1, Math.min(10, raw)), ms, os, mp, op, win };
+  const o = { res: 0, st: 0, pt: 0, tb: 0, vir: 0, loss: 0, dif: 0 }, tp = mp + op, ts = ms + os;
+  if (win || draw) {
+    o.res = draw ? 0 : 1.5; o.st = ts ? (ms - os) / ts : 0; o.pt = tp ? Math.max(-1.5, Math.min(1.5, (mp / tp - 0.5) * 4)) : 0; o.tb = win && r.tb ? 0.3 : 0;
+    const s0 = g && g.sets && g.sets[0];
+    if (win && s0 && s0.length >= 2 && s0[0] !== '' && s0[1] !== '' && s0[0] != null && s0[1] != null) { const f = sd === 'h' ? +s0[0] - +s0[1] : +s0[1] - +s0[0]; if (f < 0) o.vir = NOTA_VIR; }
+  } else { o.loss = -NOTA_LOSS; o.dif = tp ? -NOTA_DIF * Math.max(0, (op - mp) / tp) : 0; }
+  const raw = NOTA_BASE + o.res + o.st + o.pt + o.tb + o.vir + o.loss + o.dif;
+  return { ...o, raw, nota: Math.max(1, Math.min(10, raw)), ms, os, mp, op, win };
 }
 function mNotaData(ph, m) {
-  const a = side(ph, m, 'home'), b = side(ph, m, 'away'), gs = (m.games || [m]).map(matchRes1).filter(Boolean); if (!gs.length || !isReal(a) || !isReal(b)) return null;
-  const avg = (sd) => { const L = gs.map((r) => gNota(r, sd)), f = (k) => L.reduce((u, x) => u + x[k], 0) / L.length; return { res: f('res'), st: f('st'), pt: f('pt'), tb: f('tb'), nota: f('nota'), mp: L.reduce((u, x) => u + x.mp, 0), op: L.reduce((u, x) => u + x.op, 0), ms: L.reduce((u, x) => u + x.ms, 0), os: L.reduce((u, x) => u + x.os, 0) }; };
+  const a = side(ph, m, 'home'), b = side(ph, m, 'away'), gs = (m.games || [m]).map((g) => ({ g, r: matchRes1(g) })).filter((x) => x.r); if (!gs.length || !isReal(a) || !isReal(b)) return null;
+  const avg = (sd) => { const L = gs.map((x) => gNota(x.r, sd, x.g)), f = (k) => L.reduce((u, x) => u + x[k], 0) / L.length; return { res: f('res'), st: f('st'), pt: f('pt'), tb: f('tb'), vir: f('vir'), loss: f('loss'), dif: f('dif'), nota: f('nota') }; };
   return { a, b, A: avg('h'), B: avg('a'), n: gs.length };
 }
 const fnota = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 const fpart = (v) => (v > 0.04 ? '+' : v < -0.04 ? '−' : '') + fnota(Math.abs(v));
+const nRows = (X) => [['Base', '6,0'], ...[['Resultado', X.res], ['Derrota', X.loss], ['Sets', X.st], ['Pontos', X.pt], ['Diferença de pontos', X.dif], ['Tie-break', X.tb], ['Virada', X.vir]].filter(([, v]) => Math.abs(v) > 0.049).map(([l, v]) => [l, fpart(v)])];
 function matchNotaModal(t, ph, m) {
   const D = mNotaData(ph, m); if (!D) return toast('Lance o resultado para ver a nota.');
   const pn = (id, X, best) => { const [bg, fg] = notaColor(X.nota); return `<div style="flex:1;min-width:0;text-align:center"><div style="display:flex;justify-content:center">${badge(P(id), 56)}</div><div style="font-weight:700;margin:6px 0">${esc(pname(id))}${best ? ' 👑' : ''}</div><div style="display:inline-block;min-width:76px;padding:8px 14px;border-radius:14px;background:${bg};color:${fg};font-size:30px;font-weight:900">${fnota(X.nota)}</div>
-    <div class="small" style="margin-top:10px;text-align:left;max-width:190px;margin-left:auto;margin-right:auto"><div style="display:flex;justify-content:space-between"><span class="muted">Base</span><b>6,0</b></div><div style="display:flex;justify-content:space-between"><span class="muted">Resultado</span><b>${fpart(X.res)}</b></div><div style="display:flex;justify-content:space-between"><span class="muted">Sets</span><b>${fpart(X.st)}</b></div><div style="display:flex;justify-content:space-between"><span class="muted">Pontos</span><b>${fpart(X.pt)}</b></div>${X.tb ? `<div style="display:flex;justify-content:space-between"><span class="muted">Tie-break</span><b>${fpart(X.tb)}</b></div>` : ''}</div></div>`; };
+    <div class="small" style="margin-top:10px;text-align:left;max-width:200px;margin-left:auto;margin-right:auto">${nRows(X).map(([l, v]) => `<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">${l}</span><b>${v}</b></div>`).join('')}</div></div>`; };
   const bestA = D.A.nota > D.B.nota + 0.049, bestB = D.B.nota > D.A.nota + 0.049;
   openModal(() => `${xbtn}<h2>⭐ NOTA DA PARTIDA</h2><div class="muted small" style="text-align:center;margin-bottom:10px">${esc(t.name)}${m.date ? ' · ' + fmtDate(m.date) : ''}${D.n > 1 ? ' · média dos ' + D.n + ' jogos da série' : ''}</div><div style="display:flex;gap:10px">${pn(D.a, D.A, bestA)}${pn(D.b, D.B, bestB)}</div>
-    <div class="muted small" style="margin-top:12px">Cada partida começa em 6,0. Vitória ou derrota vale ±1,5; os sets até ±1,0; a parcela de pontos até ±1,5; vitória no tie-break +0,3. A nota fica entre 1 e 10.</div>
+    <div class="muted small" style="margin-top:12px">Cada partida começa em 6,0. <b>Quem vence</b> soma o resultado (+1,5), os sets (até +1,0), a parcela de pontos (até ±1,5), +0,3 se ganhar no tie-break e +0,3 se virar depois de perder o 1º set. <b>Quem perde</b> tem −0,4 pela derrota e um desconto proporcional à diferença de pontos no jogo. A nota fica entre 1 e 10.</div>
     <div class="acts"><button class="btn" data-act="mNotaImg">📤 Compartilhar imagem</button><button class="btn primary" data-act="closeModal">OK</button></div>`, { t, ph, m });
 }
 function imgNota(t, ph, m) {
   const D = mNotaData(ph, m); if (!D) return;
-  const W = 810, H = 640, panel = (x, id, X, best) => { const [bg, fg] = notaColor(X.nota); const f = (y, l, v) => svgT(x + 28, y, l, { s: 22, f: '#94a3b8' }) + svgT(x + 322, y, v, { s: 24, w: 700, a: 'end' });
-    return `<rect x="${x}" y="150" width="350" height="400" rx="28" fill="#1e293b"/>${svgDot(x + 175, 220, 46, id)}${svgT(x + 175, 308, cutS(pname(id), 16) + (best ? ' 👑' : ''), { s: 28, w: 800, a: 'middle' })}<rect x="${x + 105}" y="326" width="140" height="72" rx="18" fill="${bg}"/>${svgT(x + 175, 380, fnota(X.nota), { s: 48, w: 900, a: 'middle', f: fg })}` + f(436, 'Base', '6,0') + f(468, 'Resultado', fpart(X.res)) + f(500, 'Sets', fpart(X.st)) + f(532, 'Pontos', fpart(X.pt)); };
+  const W = 810, H = 680, panel = (x, id, X, best) => { const [bg, fg] = notaColor(X.nota);
+    const rows = nRows(X).map(([l, v], i) => svgT(x + 28, 436 + i * 30, l, { s: 22, f: '#94a3b8' }) + svgT(x + 322, 436 + i * 30, v, { s: 24, w: 700, a: 'end' })).join('');
+    return `<rect x="${x}" y="150" width="350" height="450" rx="28" fill="#1e293b"/>${svgDot(x + 175, 220, 46, id)}${svgT(x + 175, 308, cutS(pname(id), 16) + (best ? ' 👑' : ''), { s: 28, w: 800, a: 'middle' })}<rect x="${x + 105}" y="326" width="140" height="72" rx="18" fill="${bg}"/>${svgT(x + 175, 380, fnota(X.nota), { s: 48, w: 900, a: 'middle', f: fg })}` + rows; };
   const bestA = D.A.nota > D.B.nota + 0.049, bestB = D.B.nota > D.A.nota + 0.049;
   let r = svgT(405, 70, 'NOTA DA PARTIDA', { s: 38, w: 900, a: 'middle', f: '#fbbf24' }) + svgT(405, 108, cutS(t.name, 36) + (m.date ? ' · ' + fmtDate(m.date) : ''), { s: 22, a: 'middle', f: '#94a3b8' }) + panel(40, D.a, D.A, bestA) + panel(420, D.b, D.B, bestB) + svgT(405, H - 36, 'Meus Torneios', { s: 26, a: 'middle', f: '#64748b' });
   shareSvg(W, H, r, 'nota-' + fnm(pname(D.a) + '-' + pname(D.b)), 'Nota da partida');
@@ -1458,7 +1476,7 @@ function selData(o) {
   const half = (q) => { const n = q.seq.length, h = Math.floor(n / 2), a = q.seq.slice(0, h), b = q.seq.slice(n - h), f = (z) => z.reduce((u, v) => u + v, 0) / z.length; return n >= 6 ? f(b) - f(a) : null; };
   const out = [];
   const tid = Object.entries(titles).sort((a, b) => b[1] - a[1])[0]; if (tid) out.push(['🏆', 'Campeão da temporada', tid[0], tid[1] + (tid[1] === 1 ? ' título' : ' títulos')]);
-  const nt = {}; L.forEach((x) => { if (!noteEligible(x.t)) return; [[x.a, 'h'], [x.b, 'a']].forEach(([id, sd]) => { const q = (nt[id] = nt[id] || { id, n: 0, sum: 0 }); q.n++; q.sum += gNota(x.r, sd).raw - NOTA_BASE; }); });
+  const nt = {}; L.forEach((x) => { if (!noteEligible(x.t)) return; [[x.a, 'h'], [x.b, 'a']].forEach(([id, sd]) => { const q = (nt[id] = nt[id] || { id, n: 0, sum: 0 }); q.n++; q.sum += gNota(x.r, sd, x.g).raw - NOTA_BASE; }); });
   const nl = Object.values(nt).filter((q) => q.n >= NOTA_MIN).map((q) => ({ id: q.id, v: Math.max(1, Math.min(10, NOTA_BASE + q.sum / (q.n + NOTA_K))), n: q.n })).sort((a, b) => b.v - a.v || b.n - a.n)[0];
   if (nl) out.push(['🌟', 'Craque da temporada', nl.id, 'nota ' + fnota(nl.v)]);
   const ap = top(arr, (q) => (q.j >= 3 ? apr(q) : null), 0.0001); if (ap) out.push(['🎯', 'Melhor aproveitamento', ap.id, Math.round(ap.v * 100) + '%']);
@@ -1664,27 +1682,27 @@ const noteEligible = (t) => { if (!t || t.free || t.mode === 'team' || ['Vôlei'
 const notaColor = (v) => (v < 5 ? ['#e53935', '#fff'] : v < 6 ? ['#ff7043', '#1a0a00'] : v < 7 ? ['#fdd835', '#1a1300'] : v < 8 ? ['#9ccc65', '#0f1f00'] : v < 9.5 ? ['#43a047', '#fff'] : ['#1e88e5', '#fff']);
 const f1 = (v) => v.toFixed(1).replace('.', ','), fs1 = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',');
 function notaCalc(t, phs) {
-  const R = {}, q = (id) => (R[id] = R[id] || { id, n: 0, v: 0, res: 0, st: 0, pt: 0, tb: 0, pf: 0, pa: 0 });
+  const R = {}, q = (id) => (R[id] = R[id] || { id, n: 0, v: 0, res: 0, st: 0, pt: 0, tb: 0, vir: 0, pf: 0, pa: 0 });
   phs.forEach((ph) => ph.matches.forEach((m) => {
     const a = side(ph, m, 'home'), b = side(ph, m, 'away'); if (!isReal(a) || !isReal(b)) return;
     (m.games || [m]).forEach((g) => {
       const r = matchRes1(g); if (!r) return;
-      [[a, r.hs, r.as, r.hp, r.ap, 'h'], [b, r.as, r.hs, r.ap, r.hp, 'a']].forEach(([id, ms, os, mp, op, sd]) => {
-        const o = q(id), win = r.w === sd, draw = r.w === 'd', res = draw ? 0 : win ? 1.5 : -1.5, ts = ms + os, sets = ts ? ((ms - os) / ts) * 1.0 : 0, tp = mp + op, pts = tp ? Math.max(-1.5, Math.min(1.5, (mp / tp - 0.5) * 4)) : 0, tb = win && r.tb ? 0.3 : 0;
-        o.n++; if (win) o.v++; o.res += res; o.st += sets; o.pt += pts; o.tb += tb; o.pf += mp; o.pa += op;
+      [[a, 'h'], [b, 'a']].forEach(([id, sd]) => {
+        const o = q(id), x = gNota(r, sd, g), mp = sd === 'h' ? r.hp : r.ap, op = sd === 'h' ? r.ap : r.hp;
+        o.n++; if (x.win) o.v++; o.res += x.res + x.loss; o.st += x.st; o.pt += x.pt + x.dif; o.tb += x.tb; o.vir += x.vir; o.pf += mp; o.pa += op;
       });
     });
   }));
-  return Object.values(R).filter((o) => o.n >= NOTA_MIN).map((o) => { const d = o.n + NOTA_K, raw = NOTA_BASE + (o.res + o.st + o.pt + o.tb) / d; return { ...o, raw, nota: Math.max(1, Math.min(10, raw)), c: { res: o.res / d, st: o.st / d, pt: o.pt / d, tb: o.tb / d } }; }).sort((x, y) => y.raw - x.raw || y.v - x.v || (y.pf - y.pa) - (x.pf - x.pa));
+  return Object.values(R).filter((o) => o.n >= NOTA_MIN).map((o) => { const d = o.n + NOTA_K, raw = NOTA_BASE + (o.res + o.st + o.pt + o.tb + o.vir) / d; return { ...o, raw, nota: Math.max(1, Math.min(10, raw)), c: { res: o.res / d, st: o.st / d, pt: o.pt / d, tb: o.tb / d, vir: o.vir / d } }; }).sort((x, y) => y.raw - x.raw || y.v - x.v || (y.pf - y.pa) - (x.pf - x.pa));
 }
 function notasBlock(t, phs) {
   const L = notaCalc(t, phs);
-  const info = '<div class="muted small" style="margin-top:8px">Cada partida começa em 6,0: vitória ou derrota ±1,5, sets até ±1,0, parcela de pontos até ±1,5 e vitória no tie-break +0,3. A nota é a média das partidas, puxada para 6,0 quando há poucos jogos. Aparece a partir de 3 jogos.</div>';
+  const info = '<div class="muted small" style="margin-top:8px">Cada partida começa em 6,0. Quem vence soma +1,5, sets (até +1,0), parcela de pontos (até ±1,5), +0,3 no tie-break e +0,3 de virada. Quem perde tem −0,4 e um desconto proporcional à diferença de pontos. A nota é a média das partidas, puxada para 6,0 quando há poucos jogos. Aparece a partir de 3 jogos.</div>';
   if (!L.length) return `<div class="card"><b>⭐ Nota dos jogadores</b><div class="muted small" style="margin-top:6px">As notas aparecem a partir de 3 jogos por jogador.</div>${info}</div>`;
   const chip = (v) => { const [bg, fg] = notaColor(v); return `<b style="background:${bg};color:${fg};border-radius:10px;padding:4px 10px;font-size:17px;min-width:48px;text-align:center;display:inline-block">${f1(v)}</b>`; };
   const top = L[0];
   return `<div class="card"><b>⭐ Nota dos jogadores</b><div class="hrow" style="display:flex;align-items:center;gap:10px;margin-top:8px">${badge(P(top.id), 44)}<div class="grow" style="flex:1"><div class="muted small">⭐ Craque do torneio</div><b style="font-size:17px">${esc(pname(top.id))}</b></div>${chip(top.nota)}</div>`
-    + L.map((o) => `<div class="hrow" style="display:flex;align-items:center;gap:10px">${badge(P(o.id), 28)}<div class="grow" style="min-width:0;flex:1"><b>${esc(pname(o.id))}</b><div class="muted small">resultado ${fs1(o.c.res)} · sets ${fs1(o.c.st)} · pontos ${fs1(o.c.pt)} · tie-break ${fs1(o.c.tb)} · ${o.n} jogo${o.n > 1 ? 's' : ''}</div></div>${chip(o.nota)}</div>`).join('') + info + '</div>';
+    + L.map((o) => `<div class="hrow" style="display:flex;align-items:center;gap:10px">${badge(P(o.id), 28)}<div class="grow" style="min-width:0;flex:1"><b>${esc(pname(o.id))}</b><div class="muted small">resultado ${fs1(o.c.res)} · sets ${fs1(o.c.st)} · pontos ${fs1(o.c.pt)} · tie-break ${fs1(o.c.tb)} · virada ${fs1(o.c.vir)} · ${o.n} jogo${o.n > 1 ? 's' : ''}</div></div>${chip(o.nota)}</div>`).join('') + info + '</div>';
 }
 function statsBlock(phs) {
   const rows = playerAgg(phs);
@@ -2084,7 +2102,7 @@ function badgeEditor(p) {
     h += ICONS.map(([l, list]) => `<div class="lbl" style="margin-top:10px">${l}</div><div class="egrid">${list.map((e) => `<button class="${p.ico === e ? 'on' : ''}" data-act="pIco" data-v="${e}">${e}</button>`).join('')}</div>`).join('');
     if (!p.ico && !p.sym) {
       h += `<div class="setrow" style="margin-top:12px"><span>Mostrar iniciais</span>${toggle('pIni', p.ini || (p.pat || 'solid') === 'solid' || !!p.tx)}</div>`;
-      h += `<div class="lbl" style="margin-top:10px">Texto do escudo (até 2 letras)</div><input class="inp" maxlength="2" data-chg="ptx" value="${esc(p.tx || '')}" placeholder="${esc(initials(p.name))}" style="width:90px;text-align:center;font-weight:700"><div class="muted small" style="margin:4px 0 8px">Deixe vazio para usar as iniciais do nome.</div>`;
+      h += `<div class="lbl" style="margin-top:10px">Texto do escudo (até ${p.members ? 3 : 2} letras)</div><input class="inp" maxlength="${p.members ? 3 : 2}" data-chg="ptx" value="${esc(p.tx || '')}" placeholder="${esc(initials(p.name))}" style="width:90px;text-align:center;font-weight:700"><div class="muted small" style="margin:4px 0 8px">Deixe vazio para usar as iniciais do nome.</div>`;
       h += `<div class="egrid" style="margin-bottom:10px">${[['', 'Moderno'], ['cla', 'Clássico'], ['ita', 'Itálico'], ['con', 'Condensado'], ['out', 'Contorno']].map(([k, l]) => `<button class="${(p.tf || '') === k ? 'on' : ''}" style="font-size:13px;width:auto;padding:0 12px" data-act="pTf" data-v="${k}">${l}</button>`).join('')}</div>`;
       h += colorPicker(p, 'tc', 'Cor do texto', lum(p.c1 || '#1e88e5') > 0.6 ? '#111111' : '#ffffff');
     }
@@ -2096,7 +2114,7 @@ function viewPlayer() {
   if (isTeamId(p.id)) {
     const body = `<div class="card" style="text-align:center">${badge(p, 84)}</div><div class="card"><div class="field"><label>Nome do time</label><input class="inp" data-chg="pname" maxlength="40" value="${esc(p.name)}"></div></div>
       <div class="card"><b>Integrantes</b>${p.members.filter((m) => P(m)).map((m) => `<div class="row">${badge(P(m), 28)}<div class="grow nm">${esc(pname(m))}</div><button class="ib" data-act="tmRm" data-id="${m}" aria-label="Remover">−</button></div>`).join('')}<div style="margin-top:8px"><button class="btn" data-act="tmAdd">+ Adicionar jogador</button></div></div>
-      <div class="card"><div class="setrow"><span>Emblema com os escudos dos integrantes</span>${toggle('pEmb', !!p.emb)}</div>${p.emb ? '<div class="muted small">O escudo do time junta os escudos dos jogadores (até 3). Desligue para criar um escudo próprio.</div>' : badgeEditor(p)}</div><button class="btn danger block" data-act="tmDel">Excluir time</button>`;
+      <div class="card"><b>Escudo do time</b>${badgeEditor(p)}</div><button class="btn danger block" data-act="tmDel">Excluir time</button>`;
     return topBar({ title: p.name, sub: 'Time', back: true }) + `<main class="wrap">${body}</main>`;
   }
   const tb = tabs([['stats', 'Estatísticas', '📊'], ['dados', 'Dados', 'ℹ️']], ui.patab, 'paTab');
@@ -2327,7 +2345,7 @@ const A = {
     const st = topModal().st, now = new Date(), nm = `Rachão de ${st.sport} · ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
     const t = newTournament(nm, st.sport, st.mode); t.trophy = 'taca'; const ph = newPhase(t, 'league'); t.phases.push(ph);
     if (st.mode === 'team') {
-      t.teams = st.teams.map((mem, i) => { const nme = mem.length <= 2 ? mem.map((id) => pname(id)).join(' & ') : 'Time ' + (i + 1), base = mkPlayer(nme); return { ...base, id: uid(), name: nme, lvl: null, members: mem, emb: true, c1: COLORS[(i * 3 + 5) % (COLORS.length - 2)], pat: PATTERNS[(i + 1) % PATTERNS.length][0] }; });
+      t.teams = st.teams.map((mem, i) => { const nme = mem.length <= 2 ? mem.map((id) => pname(id)).join(' & ') : 'Time ' + (i + 1), base = mkPlayer(nme); const tm = { ...base, id: uid(), name: nme, lvl: null, members: mem }; badgeRand(tm); return tm; });
       ph.playerIds = t.teams.map((x) => x.id);
     } else ph.playerIds = shuffle([...st.sel]);
     S.tournaments.push(t); createCalendar(ph); const today = ymd(now); ph.matches.forEach((m) => { m.date = today; });
@@ -2354,7 +2372,7 @@ const A = {
     openModal(() => `${xbtn}<h2>MENU</h2><div class="menu"><button data-act="exportBk">⬇️ Exportar backup</button><button data-act="shareBk">📤 Enviar backup (WhatsApp, Drive, e-mail…)</button><button data-act="importBk">⬆️ Importar backup</button><button data-act="themeCycle">${{ dark: '🌙 Tema: escuro', light: '☀️ Tema: claro', auto: '🌓 Tema: automático' }[(S.settings && S.settings.theme) || 'dark']}</button><button data-act="stgOpen">⚙️ Esportes: regras e estatísticas</button><button data-act="recalcLvl">📶 Recalcular níveis pelo aproveitamento</button>${deferredInstall ? '<button data-act="installApp">📲 Instalar o app</button>' : ''}<button data-act="about">ℹ️ Sobre e ajuda</button></div>`);
   },
   about() {
-    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.6</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
+    openModal(() => `${xbtn}<h2>MEUS TORNEIOS · v3.7</h2><p>Funciona 100% offline e guarda tudo neste aparelho. Sem limite de jogadores, sem anúncios, sem plano pago.</p><p class="muted small">Faça backup de vez em quando (Menu → Exportar backup): limpar os dados do navegador apaga os torneios deste aparelho.</p><div class="acts"><button class="btn primary" data-act="closeModal">OK</button></div>`);
   },
   exportBk() {
     ensureSettings().lastBackup = Date.now(); flush();
@@ -2407,7 +2425,7 @@ const A = {
     const m = topModal(), t = m.t, members = [...m.st.sel]; if (members.length < 2) return toast('Escolha pelo menos 2 jogadores para o time.');
     let nm = ($('#tfName').value || '').trim();
     if (!nm) nm = members.length === 2 ? members.map((id) => pname(id).split(' ')[0]).join(' e ') : 'Time ' + m.st.n;
-    const base = mkPlayer(nm); t.teams.push({ ...base, id: uid(), name: nm, lvl: null, members, emb: true }); save(); closeModal(); render(); teamFormModal(t);
+    const base = mkPlayer(nm); const tm = { ...base, id: uid(), name: nm, lvl: null, members }; badgeRand(tm); t.teams.push(tm); save(); closeModal(); render(); teamFormModal(t);
   },
   tmAdd() {
     const team = P(ui.pid), t = tournOf(team.id), used = new Set(t.teams.flatMap((x) => x.members)), st = { sel: new Set() };
@@ -2673,6 +2691,7 @@ const A = {
   tvOpen() { closeAll(); tvOpen(); },
   tvClose() { tvClose(); },
   rgOpen() { rankModal(); },
+  rkW() { const st = ensureSettings(); st.rkW = !rkWOn(); save(); paintModals(); },
   rkFr() { const st = ensureSettings(); st.rkFr = !st.rkFr; save(); paintModals(); },
   paSport(d) { setUi({ psp: d.k || null }, false); },
   delP(d) {
@@ -2687,22 +2706,9 @@ const A = {
   pbTab(d) { ui.btab = d.k; render(); },
   pSty(d) { const p = P(ui.pid); if (d.k === 'classic') { if (!CL_PATHS[p.shape]) { p.shape0 = p.shape; p.shape = 'cl_eng'; } p.sty = 'classic'; } else { p.sty = undefined; if (CL_PATHS[p.shape]) p.shape = p.shape0 || 'circle'; } save(); render(); },
   pTf(d) { const p = P(ui.pid); p.tf = d.v || undefined; save(); render(); },
-  pEmb() { const p = P(ui.pid); p.emb = !p.emb || undefined; save(); render(); },
   pDet(d) { const p = P(ui.pid); p[d.k] = d.v || undefined; save(); render(); },
   pTgl(d) { const p = P(ui.pid); p[d.k] = !p[d.k] || undefined; save(); render(); },
-  pRand() {
-    const p = P(ui.pid), pk = (a) => a[Math.floor(Math.random() * a.length)], cl = p.sty === 'classic', bases = CB_BASE.map((x) => x[1]).filter((c) => !['#c0c0c0', '#d4af37'].includes(c));
-    const c1 = pk(bases); let c2 = pk(['#f5f5f5', '#212121', '#fdd835', pk(bases)]); if (c2 === c1) c2 = '#f5f5f5';
-    p.c1 = c1; p.c2 = c2; p.c3 = pk(bases);
-    p.pat = pk(PATTERNS.map((x) => x[0]).filter((k) => !k.startsWith('tri') || Math.random() < 0.3));
-    if (cl) {
-      p.shape = pk(CL_SHAPES)[0]; p.c4 = pk(['#d4af37', '#c0c0c0', '#f5f5f5', '#d4af37']); p.c5 = p.c4;
-      p.cb = pk(['', '', 'dbl', 'dash', 'pearl']) || undefined; p.cf = pk(['', '', 'disc', 'loz', 'star']) || undefined; p.ct = pk(['', '', '', 'chief', 'wave']) || undefined;
-      p.ad = pk(['', 'star', 'stars3', 'crown', 'ribbon', '']) || undefined; if (p.ad === 'ribbon' || p.cf) p.ad = p.ad === 'ribbon' ? undefined : p.ad;
-      p.fita = Math.random() < 0.2 || undefined; p.lau = Math.random() < 0.2 || undefined; p.gl = Math.random() < 0.5 || undefined; p.sh = Math.random() < 0.4 || undefined;
-    } else p.shape = pk(SHAPES.filter((x) => !CL_PATHS[x[0]]))[0];
-    save(); render();
-  },
+  pRand() { badgeRand(P(ui.pid)); save(); render(); },
   pAd(d) { P(ui.pid).ad = d.v || undefined; save(); render(); },
   pBase(d) { ui.cbase = ui.cbase || {}; ui.cbase[d.k] = ui.cbase[d.k] === d.v ? null : d.v; render(); },
   pCol(d) { P(ui.pid)[d.k] = d.v; save(); render(); },
@@ -2761,7 +2767,7 @@ const C = {
   fltv(el) { ui.fltv = el.value; render(); },
   cgrp(el) { ui.cg = el.value; ui.gh = null; ui.gt = null; ui.ga = ui.gb = null; ui.gc3 = null; render(); },
   pcolor(el) { P(ui.pid)[el.dataset.k] = el.value; save(); render(); },
-  ptx(el) { const p = P(ui.pid); const v = el.value.trim().slice(0, 2); p.tx = v || undefined; save(); render(); },
+  ptx(el) { const p = P(ui.pid); const v = el.value.trim().slice(0, p.members ? 3 : 2); p.tx = v || undefined; save(); render(); },
   selSet(el) { selState(); ui.sel[el.dataset.k] = el.dataset.k === 'year' ? +el.value : el.value; render(); },
   pname(el) { const p = P(ui.pid); p.name = el.value.trim() || p.name; save(); render(); },
   plvl(el) { const p = P(ui.pid); const v = el.value.trim(); p.lvl = v === '' ? null : clamp(Math.round(+v), 0, 100); save(); render(); },
@@ -3060,6 +3066,18 @@ Object.assign(A, {
 let pendLive = null;
 /* compartilhar como imagem */
 const svgT = (x, y, txt, o = {}) => `<text x="${x}" y="${y}" fill="${o.f || '#f1f5f9'}" font-size="${o.s || 28}" font-weight="${o.w || 500}" text-anchor="${o.a || 'start'}" font-family="system-ui,Segoe UI,Roboto,sans-serif">${esc(String(txt))}</text>`;
+function badgeRand(p) {
+    const pk = (a) => a[Math.floor(Math.random() * a.length)], cl = p.sty === 'classic', bases = CB_BASE.map((x) => x[1]).filter((c) => !['#c0c0c0', '#d4af37'].includes(c));
+    const c1 = pk(bases); let c2 = pk(['#f5f5f5', '#212121', '#fdd835', pk(bases)]); if (c2 === c1) c2 = '#f5f5f5';
+    p.c1 = c1; p.c2 = c2; p.c3 = pk(bases);
+    p.pat = pk(PATTERNS.map((x) => x[0]).filter((k) => !k.startsWith('tri') || Math.random() < 0.3));
+    if (cl) {
+      p.shape = pk(CL_SHAPES)[0]; p.c4 = pk(['#d4af37', '#c0c0c0', '#f5f5f5', '#d4af37']); p.c5 = p.c4;
+      p.cb = pk(['', '', 'dbl', 'dash', 'pearl']) || undefined; p.cf = pk(['', '', 'disc', 'loz', 'star']) || undefined; p.ct = pk(['', '', '', 'chief', 'wave']) || undefined;
+      p.ad = pk(['', 'star', 'stars3', 'crown', 'ribbon', '']) || undefined; if (p.ad === 'ribbon' || p.cf) p.ad = p.ad === 'ribbon' ? undefined : p.ad;
+      p.fita = Math.random() < 0.2 || undefined; p.lau = Math.random() < 0.2 || undefined; p.gl = Math.random() < 0.5 || undefined; p.sh = Math.random() < 0.4 || undefined;
+    } else p.shape = pk(SHAPES.filter((x) => !CL_PATHS[x[0]]))[0];
+}
 const svgDot = (cx, cy, r, id) => {
   const p = P(id);
   if (p && typeof badge === 'function') { const b = badge(p, r * 2).replace(/^<svg class="badge" width="[\d.]+" height="[\d.]+"/, `<svg x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}"`); if (b.startsWith('<svg x=')) return b.replace(/<text /g, '<text font-family="system-ui,Segoe UI,Roboto,sans-serif" '); }
@@ -3196,6 +3214,7 @@ if ('serviceWorker' in navigator) {
 (async function init() {
   const d = await dbGet('state');
   if (d && Array.isArray(d.tournaments)) S = { v: 1, players: [], locations: [], ...d };
+  let mig = false; (S.tournaments || []).forEach((t) => (t.teams || []).forEach((tm) => { if (tm.emb) { delete tm.emb; badgeRand(tm); mig = true; } })); if (mig) save();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
   history.replaceState(ui, '');
   applyTheme(); render();
